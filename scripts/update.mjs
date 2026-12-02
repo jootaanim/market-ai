@@ -19,8 +19,12 @@ const METRICS = [
   { id: "sp500", group: "주식", name: "S&P 500", unit: "pt", sym: ".SPX", kind: "index", close: "16:00" },
   { id: "nasdaq", group: "주식", name: "나스닥 종합", unit: "pt", sym: ".IXIC", kind: "index", close: "16:00" },
   { id: "dow", group: "주식", name: "다우 존스", unit: "pt", sym: ".DJI", kind: "index", close: "16:00" },
-  { id: "usdkrw", group: "환율·채권", name: "원/달러", unit: "원", sym: "KRW=", kind: "market" },
-  { id: "us10y", group: "환율·채권", name: "미 국채 10년 금리", unit: "%", sym: "US10Y", kind: "rate" },
+  { id: "usdkrw", group: "환율", name: "원/달러 (USD)", unit: "원", sym: "KRW=", kind: "market" },
+  { id: "jpykrw", group: "환율", name: "원/엔 (100엔)", unit: "원", sym: "JPYKRW=", kind: "market", scale: 100 }, // CNBC는 1엔 기준 → 100엔 기준으로 표시
+  { id: "eurkrw", group: "환율", name: "원/유로 (EUR)", unit: "원", sym: "EURKRW=", kind: "market" },
+  { id: "us10y", group: "채권금리", name: "미국 국채 10년", unit: "%", sym: "US10Y", kind: "rate" },
+  { id: "kr3y", group: "채권금리", name: "한국 국고채 3년", unit: "%", kind: "rate", source: "naver-bond", code: "KR3YT=RR" },
+  { id: "krcorp3y", group: "채권금리", name: "한국 회사채 3년 (AA-)", unit: "%", kind: "rate", source: "none" },
   { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
   { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC.CB=", kind: "market" },
@@ -82,7 +86,28 @@ async function fetchText(url) {
 
 const fetchJson = async (url) => JSON.parse(await fetchText(url));
 
-async function fetchQuotes(symList = METRICS.map((m) => m.sym)) {
+// 네이버 증권 채권 금리 (예: KR3YT=RR 한국 국채 3년)
+async function fetchNaverBond(def, nowMs) {
+  const j = await fetchJson(`https://m.stock.naver.com/front-api/marketIndex/productDetail?category=bond&reutersCode=${encodeURIComponent(def.code)}`);
+  const r = j?.result;
+  if (!j?.isSuccess || !r) throw new Error(j?.message || "결과 없음");
+  const last = num(r.closePrice);
+  if (!isNum(last)) throw new Error("금리 값 없음");
+  let change = num(r.fluctuations);
+  const dir = r.fluctuationsType?.name || r.compareToPreviousPrice?.name;
+  if (isNum(change) && dir === "FALLING" && change > 0) change = -change;
+  const traded = String(r.localTradedAt || "");
+  const src = { name: "네이버 증권", url: `https://m.stock.naver.com/marketindex/bond/${encodeURIComponent(def.code)}` };
+  return {
+    id: def.id, group: def.group, name: def.name, unit: def.unit,
+    value: round(last, 3), change: round(change, 3), changePct: MISSING,
+    open: round(num(r.openPrice) || undefined, 3), high: round(num(r.highPrice) || undefined, 3), low: round(num(r.lowPrice) || undefined, 3),
+    asOf: traded ? `${traded.slice(0, 10)} ${traded.slice(11, 16)} 시세 (한국 시간)` : MISSING,
+    source: src, ohlcSource: src, collectedAt: kstIso(nowMs), note: "금리는 등락률 미사용",
+  };
+}
+
+async function fetchQuotes(symList = METRICS.filter((m) => m.sym).map((m) => m.sym)) {
   const symbols = symList.join("|");
   const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(symbols)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
   const json = JSON.parse(await fetchText(url));
@@ -91,15 +116,17 @@ async function fetchQuotes(symList = METRICS.map((m) => m.sym)) {
 }
 
 function buildMetric(def, q, nowMs) {
-  const last = num(q.last);
+  const sc = def.scale || 1; // 원/엔처럼 표시 단위를 바꿀 때 곱하는 배수 (100엔 기준 → 100)
+  const sNum = (s) => { const v = num(s); return isNum(v) ? v * sc : v; };
+  const last = sNum(q.last);
   if (!isNum(last)) throw new Error(`no price for ${def.sym}`);
-  const prevClose = num(q.previous_day_closing);
+  const prevClose = sNum(q.previous_day_closing);
   const isRate = def.kind === "rate";
   const d = isRate ? 3 : 2;
   // 변동폭·등락률은 CNBC가 준 값을 그대로 쓴다.
   // (장 마감 뒤에는 previous_day_closing이 당일 종가와 같아져 직접 빼면 0이 되므로 계산하지 않는다)
   // 금리만 CNBC 변동폭이 소수 둘째 자리로 반올림되어 있어, 전일 종가가 정상일 때 직접 계산한다.
-  let change = num(q.change);
+  let change = sNum(q.change);
   if (isRate && isNum(prevClose) && prevClose !== last) change = last - prevClose;
   const changePct = isRate ? undefined : num(q.change_pct);
 
@@ -120,9 +147,9 @@ function buildMetric(def, q, nowMs) {
     change: round(change, d),
     changePct: isRate ? MISSING : round(changePct, 2),
     // 프리마켓 등에는 CNBC가 당일 시가·고가·저가를 0으로 초기화하므로 0은 "값 없음"으로 본다
-    open: round(num(q.open) || undefined, d),
-    high: round(num(q.high) || undefined, d),
-    low: round(num(q.low) || undefined, d),
+    open: round(sNum(q.open) || undefined, d),
+    high: round(sNum(q.high) || undefined, d),
+    low: round(sNum(q.low) || undefined, d),
     asOf,
     source: src,
     ohlcSource: src,
@@ -175,6 +202,22 @@ async function main() {
   let fresh = 0;
   for (const def of METRICS) {
     try {
+      if (def.source === "none") {
+        // 무료로 자동 수집할 출처를 아직 찾지 못한 지표: 값을 지어내지 않고 "확인 필요"로 둔다
+        metrics.push({
+          id: def.id, group: def.group, name: def.name, unit: def.unit,
+          value: MISSING, change: MISSING, changePct: MISSING, open: MISSING, high: MISSING, low: MISSING,
+          asOf: MISSING, source: { name: MISSING, url: "" }, ohlcSource: { name: MISSING, url: "" },
+          collectedAt: kstIso(nowMs), note: "자동 수집 출처 준비 중",
+        });
+        continue;
+      }
+      if (def.source === "naver-bond") {
+        metrics.push(carryOhlc(await fetchNaverBond(def, nowMs), prev.metrics));
+        fresh++;
+        console.log(`OK ${def.id} (naver)`);
+        continue;
+      }
       const q = quotes.get(def.sym);
       if (!q) throw new Error("응답에 없음");
       metrics.push(carryOhlc(buildMetric(def, q, nowMs), prev.metrics));
