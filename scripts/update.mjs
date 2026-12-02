@@ -74,8 +74,12 @@ function buildMetric(def, q, nowMs) {
   const prevClose = num(q.previous_day_closing);
   const isRate = def.kind === "rate";
   const d = isRate ? 3 : 2;
-  const change = isNum(prevClose) ? last - prevClose : num(q.change);
-  const changePct = isRate ? undefined : (isNum(prevClose) && prevClose !== 0 ? (change / prevClose) * 100 : num(q.change_pct));
+  // 변동폭·등락률은 CNBC가 준 값을 그대로 쓴다.
+  // (장 마감 뒤에는 previous_day_closing이 당일 종가와 같아져 직접 빼면 0이 되므로 계산하지 않는다)
+  // 금리만 CNBC 변동폭이 소수 둘째 자리로 반올림되어 있어, 전일 종가가 정상일 때 직접 계산한다.
+  let change = num(q.change);
+  if (isRate && isNum(prevClose) && prevClose !== last) change = last - prevClose;
+  const changePct = isRate ? undefined : num(q.change_pct);
 
   const t = describeTime(q.last_time);
   let asOf;
