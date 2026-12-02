@@ -1,5 +1,6 @@
-# 현황판(web 폴더)과 GitHub Pages 배포 설정만 저장소에 올린다. 나머지는 모두 제외.
+# 현황판(web), 데이터 수집 스크립트(scripts), GitHub 설정(.github)만 저장소에 올린다. 나머지는 모두 제외.
 /*
 !/.gitignore
 !/web/
+!/scripts/
 !/.github/

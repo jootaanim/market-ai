@@ -1,0 +1,62 @@
+# 5분마다 시세·뉴스를 가져와 web/numbers.js를 갱신하고 GitHub Pages로 배포한다.
+# 화면 파일이 바뀌어 main에 push되거나, 수동 실행할 때도 같은 과정을 거친다.
+name: Update market data and deploy
+
+on:
+  schedule:
+    - cron: "3-59/5 * * * *"   # 매시 3분부터 5분 간격 (정각 혼잡 회피)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "web/index.html"
+      - "web/style.css"
+      - "web/app.js"
+      - "scripts/**"
+      - ".github/workflows/update.yml"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: market-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch latest market data
+        run: node scripts/update.mjs
+
+      - name: Commit numbers.js
+        run: |
+          git config user.name "market-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/numbers.js
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "시황 데이터 자동 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+            git push || (git pull --rebase origin main && git push)
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
