@@ -115,9 +115,10 @@ function buildMetric(def, q, nowMs) {
     value: round(last, d),
     change: round(change, d),
     changePct: isRate ? MISSING : round(changePct, 2),
-    open: round(num(q.open), d),
-    high: round(num(q.high), d),
-    low: round(num(q.low), d),
+    // 프리마켓 등에는 CNBC가 당일 시가·고가·저가를 0으로 초기화하므로 0은 "값 없음"으로 본다
+    open: round(num(q.open) || undefined, d),
+    high: round(num(q.high) || undefined, d),
+    low: round(num(q.low) || undefined, d),
     asOf,
     source: src,
     ohlcSource: src,
@@ -147,6 +148,14 @@ async function fetchNews(query, lang, count) {
   return items.filter((n) => (seen.has(n.title) ? false : seen.add(n.title))).slice(0, count);
 }
 
+// 이번에 시가·고가·저가를 못 받았지만, 기준일(asOf)이 같은 직전 수집값이 있으면 그 값을 이어서 쓴다
+function carryOhlc(m, prevMetrics) {
+  const old = (prevMetrics || []).find((p) => p.id === m.id);
+  if (!old || old.asOf !== m.asOf) return m;
+  for (const k of ["open", "high", "low"]) if (m[k] === MISSING && isNum(old[k]) && old[k] !== 0) m[k] = old[k];
+  return m;
+}
+
 async function main() {
   const nowMs = Date.now();
   let prev = { metrics: [], news: [] };
@@ -164,7 +173,7 @@ async function main() {
     try {
       const q = quotes.get(def.sym);
       if (!q) throw new Error("응답에 없음");
-      metrics.push(buildMetric(def, q, nowMs));
+      metrics.push(carryOhlc(buildMetric(def, q, nowMs), prev.metrics));
       fresh++;
       console.log(`OK ${def.id} ${q.last} (${q.last_time})`);
     } catch (e) {
@@ -190,7 +199,7 @@ async function main() {
     if (ranked.length < 10) throw new Error(`시가총액을 받은 종목이 ${ranked.length}개뿐`);
     ranked.forEach((x, i) => {
       const def = { id: `us-${x.sym.toLowerCase().replace(/\./g, "")}`, group: US_GROUP, name: `${i + 1}. ${x.ko} · ${x.sym}`, unit: "달러", sym: x.sym, kind: "index", close: "16:00" };
-      metrics.push({ ...buildMetric(def, x.q, nowMs), marketCap: capLabel(x.cap) });
+      metrics.push(carryOhlc({ ...buildMetric(def, x.q, nowMs), marketCap: capLabel(x.cap) }, prev.metrics));
     });
     console.log(`US top10: ${ranked.map((x) => `${x.sym} ${x.q.mktcapView}`).join(", ")}`);
   } catch (e) {
