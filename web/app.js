@@ -1,6 +1,6 @@
 const MISSING = "확인 필요";
 const REFRESH_MS = 3 * 60 * 1000;
-const GROUP_EN = { "주식": "Equity", "환율": "FX", "원자재": "Commodities", "채권": "Rates", "암호화폐": "Crypto", "미국 시총 TOP 10": "US Top 10" };
+const GROUP_EN = { "주식": "Equity", "환율·채권": "FX & Rates", "환율": "FX", "원자재": "Commodities", "채권": "Rates", "암호화폐": "Crypto", "미국 시총 TOP 10": "US Top 10", "한국 시총 TOP 10": "KR Top 10" };
 
 const isNum = (v) => typeof v === "number" && isFinite(v);
 const fmt = (v, d = 2) => isNum(v)
@@ -22,13 +22,16 @@ const dateLabel = (iso) => {
   return `${g("year")}.${g("month")}.${g("day")} ${g("weekday")}`;
 };
 
+// 소수점 자리수: 지표에 decimals가 있으면 그 값(원화 주가 0), 없으면 2
+const dp = (m) => (isNum(m.decimals) ? m.decimals : 2);
+
 // 등락: 변동폭은 색 글자, 등락률은 옅은 색 칩
 function changeHtml(m) {
   const base = isNum(m.change) ? m.change : isNum(m.changePct) ? m.changePct : null;
   if (base === null) return missing();
   const cls = base > 0 ? "up" : base < 0 ? "down" : "flat";
   const arrow = base > 0 ? "▲" : base < 0 ? "▼" : "–";
-  const abs = isNum(m.change) ? `<span class="abs ${cls}">${arrow} ${fmt(Math.abs(m.change))}</span>` : `<span class="abs ${cls}">${arrow}</span>`;
+  const abs = isNum(m.change) ? `<span class="abs ${cls}">${arrow} ${fmt(Math.abs(m.change), dp(m))}</span>` : `<span class="abs ${cls}">${arrow}</span>`;
   const pct = isNum(m.changePct) ? `<span class="pct ${cls}">${m.changePct > 0 ? "+" : ""}${fmt(m.changePct)}%</span>` : "";
   return abs + pct;
 }
@@ -38,7 +41,7 @@ function ohlcHtml(m) {
   const vals = [["시가", m.open], ["고가", m.high], ["저가", m.low]];
   if (vals.every(([, v]) => !isNum(v))) return `<p class="ohlc-empty">시가·고가·저가 ${missing()}</p>`;
   return `<dl class="ohlc">${vals.map(([k, v]) =>
-    `<div><dt>${k}</dt><dd>${isNum(v) ? fmt(v) : missing()}</dd></div>`).join("")}</dl>`;
+    `<div><dt>${k}</dt><dd>${isNum(v) ? fmt(v, dp(m)) : missing()}</dd></div>`).join("")}</dl>`;
 }
 
 function cardHtml(m) {
@@ -46,7 +49,7 @@ function cardHtml(m) {
   return `
   <article class="card${has ? "" : " empty"}">
     <h3 class="name">${esc(m.name)}</h3>
-    <p class="value">${has ? fmt(m.value) : missing()}<span class="unit">${esc(m.unit)}</span></p>
+    <p class="value">${has ? fmt(m.value, dp(m)) : missing()}<span class="unit">${esc(m.unit)}</span></p>
     <div class="chg">${changeHtml(m)}</div>
     ${ohlcHtml(m)}
     <div class="info">

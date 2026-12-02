@@ -19,15 +19,17 @@ const METRICS = [
   { id: "sp500", group: "주식", name: "S&P 500", unit: "pt", sym: ".SPX", kind: "index", close: "16:00" },
   { id: "nasdaq", group: "주식", name: "나스닥 종합", unit: "pt", sym: ".IXIC", kind: "index", close: "16:00" },
   { id: "dow", group: "주식", name: "다우 존스", unit: "pt", sym: ".DJI", kind: "index", close: "16:00" },
-  { id: "usdkrw", group: "환율", name: "원/달러", unit: "원", sym: "KRW=", kind: "market" },
+  { id: "usdkrw", group: "환율·채권", name: "원/달러", unit: "원", sym: "KRW=", kind: "market" },
+  { id: "us10y", group: "환율·채권", name: "미 국채 10년 금리", unit: "%", sym: "US10Y", kind: "rate" },
   { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
-  { id: "us10y", group: "채권", name: "미 국채 10년 금리", unit: "%", sym: "US10Y", kind: "rate" },
   { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC.CB=", kind: "market" },
+  { id: "eth", group: "암호화폐", name: "이더리움", unit: "달러", sym: "ETH.CB=", kind: "market" },
 ];
 
 // 미국 시가총액 상위 10개 기업: 아래 후보 대형주의 실제 시가총액을 매번 받아 상위 10개를 고른다.
 const US_GROUP = "미국 시총 TOP 10";
+const KR_GROUP = "한국 시총 TOP 10";
 const US_POOL = [
   ["AAPL", "애플"], ["NVDA", "엔비디아"], ["GOOGL", "알파벳"], ["MSFT", "마이크로소프트"], ["AMZN", "아마존"],
   ["META", "메타"], ["TSLA", "테슬라"], ["AVGO", "브로드컴"], ["LLY", "일라이 릴리"], ["BRK.B", "버크셔 해서웨이"],
@@ -77,6 +79,8 @@ async function fetchText(url) {
   if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
   return res.text();
 }
+
+const fetchJson = async (url) => JSON.parse(await fetchText(url));
 
 async function fetchQuotes(symList = METRICS.map((m) => m.sym)) {
   const symbols = symList.join("|");
@@ -205,6 +209,50 @@ async function main() {
   } catch (e) {
     console.warn("미국 시총 상위 10개를 가져오지 못함:", e.message);
     metrics.push(...(prev.metrics || []).filter((m) => m.group === US_GROUP));
+  }
+
+  // 한국 시가총액 상위 10개 (네이버 증권: 코스피 상위 20 + 코스닥 상위 5에서 우선주를 빼고 시가총액 순)
+  try {
+    const lists = await Promise.all([
+      fetchJson("https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=1&pageSize=20"),
+      fetchJson("https://m.stock.naver.com/api/stocks/marketValue/KOSDAQ?page=1&pageSize=5"),
+    ]);
+    const ranked = lists.flatMap((l) => l?.stocks || [])
+      .filter((s) => s.stockEndType === "stock" && /0$/.test(s.itemCode)) // 종목코드 끝자리 0 = 보통주 (우선주 제외)
+      .map((s) => ({ s, cap: num(s.marketValue) }))
+      .filter((x) => isNum(x.cap))
+      .sort((a, b) => b.cap - a.cap)
+      .slice(0, 10);
+    if (ranked.length < 10) throw new Error(`시가총액을 받은 종목이 ${ranked.length}개뿐`);
+    for (const [i, { s }] of ranked.entries()) {
+      const ohlc = {};
+      try {
+        const info = await fetchJson(`https://m.stock.naver.com/api/stock/${s.itemCode}/integration`);
+        for (const t of info?.totalInfos || []) ohlc[t.code] = num(t.value);
+      } catch (e) { console.warn(`시가·고가·저가 실패 ${s.itemCode}: ${e.message}`); }
+      const traded = String(s.localTradedAt || "");
+      const date = traded.slice(0, 10) || MISSING;
+      const live = s.marketStatus === "OPEN";
+      const src = { name: "네이버 증권", url: `https://m.stock.naver.com/domestic/stock/${s.itemCode}` };
+      metrics.push(carryOhlc({
+        id: `kr-${s.itemCode}`, group: KR_GROUP, name: `${i + 1}. ${s.stockName}`, unit: "원",
+        value: round(num(s.closePrice), 0),
+        change: round(num(s.compareToPreviousClosePrice), 0),
+        changePct: round(num(s.fluctuationsRatio), 2),
+        open: round(ohlc.openPrice || undefined, 0),
+        high: round(ohlc.highPrice || undefined, 0),
+        low: round(ohlc.lowPrice || undefined, 0),
+        decimals: 0,
+        asOf: live ? `${date} ${traded.slice(11, 16)} 장중 (한국 시간)` : `${date} 종가 (한국 시간 기준)`,
+        source: src, ohlcSource: src,
+        collectedAt: kstIso(nowMs), note: "",
+        marketCap: s.marketValueHangeul ? `${s.marketValueHangeul}` : MISSING,
+      }, prev.metrics));
+    }
+    console.log(`KR top10: ${ranked.map((x) => `${x.s.stockName} ${x.s.marketValueHangeul}`).join(", ")}`);
+  } catch (e) {
+    console.warn("한국 시총 상위 10개를 가져오지 못함:", e.message);
+    metrics.push(...(prev.metrics || []).filter((m) => m.group === KR_GROUP));
   }
 
   let news = prev.news || [];
