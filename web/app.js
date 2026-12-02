@@ -107,4 +107,5 @@ function reload() {
 }
 
 render(window.MARKET_DATA);
+reload(); // 브라우저 캐시에 남은 예전 숫자 대신 최신 파일을 바로 한 번 더 불러온다
 setInterval(reload, REFRESH_MS);
