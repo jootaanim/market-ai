@@ -49,7 +49,7 @@ function cardHtml(m) {
   return `
   <article class="card${has ? "" : " empty"}">
     <h3 class="name">${esc(m.name)}</h3>
-    <p class="value">${has ? fmt(m.value, dp(m)) : missing()}<span class="unit">${esc(m.unit)}</span></p>
+    <p class="value">${has ? `${fmt(m.value, dp(m))}<span class="unit">${esc(m.unit)}</span>` : missing()}</p>
     <div class="chg">${changeHtml(m)}</div>
     ${ohlcHtml(m)}
     <div class="info">
