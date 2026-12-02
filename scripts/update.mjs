@@ -1,5 +1,5 @@
 // 아침 시황 현황판 데이터 자동 갱신 스크립트 (GitHub Actions에서 실행)
-// - 시세: Yahoo Finance 차트 데이터 (공식 공개 API가 아니며, 지연 시세일 수 있음)
+// - 시세: CNBC 시세 조회 주소(quote.cnbc.com, 공식 공개 API가 아니며 지연 시세일 수 있음) — 한 번의 요청으로 10개 지표
 // - 뉴스: Google 뉴스 RSS
 // - 결과를 web/numbers.js에 기존과 같은 구조(window.MARKET_DATA)로 쓴다.
 // - 가져오지 못한 지표·뉴스는 이전 값을 그대로 둔다(그 값의 asOf·collectedAt도 그대로 남아 오래된 값임을 알 수 있다).
@@ -12,43 +12,47 @@ const HEADERS = {
   "Accept": "application/json, application/xml, text/xml, */*",
 };
 
+// kind: index(장 마감 시각이 있는 지수) / market(24시간·선물·환율·암호화폐) / rate(금리)
 const METRICS = [
-  { id: "kospi", group: "주식", name: "코스피", unit: "pt", sym: "^KS11", kind: "index" },
-  { id: "kosdaq", group: "주식", name: "코스닥", unit: "pt", sym: "^KQ11", kind: "index" },
-  { id: "sp500", group: "주식", name: "S&P 500", unit: "pt", sym: "^GSPC", kind: "index" },
-  { id: "nasdaq", group: "주식", name: "나스닥 종합", unit: "pt", sym: "^IXIC", kind: "index" },
-  { id: "dow", group: "주식", name: "다우 존스", unit: "pt", sym: "^DJI", kind: "index" },
-  { id: "usdkrw", group: "환율", name: "원/달러", unit: "원", sym: "KRW=X", kind: "market" },
-  { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "GC=F", kind: "market" },
-  { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "CL=F", kind: "market" },
-  { id: "us10y", group: "채권", name: "미 국채 10년 금리", unit: "%", sym: "^TNX", kind: "rate" },
-  { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC-USD", kind: "market" },
+  { id: "kospi", group: "주식", name: "코스피", unit: "pt", sym: ".KS11", kind: "index", close: "15:30" },
+  { id: "kosdaq", group: "주식", name: "코스닥", unit: "pt", sym: ".KQ11", kind: "index", close: "15:30" },
+  { id: "sp500", group: "주식", name: "S&P 500", unit: "pt", sym: ".SPX", kind: "index", close: "16:00" },
+  { id: "nasdaq", group: "주식", name: "나스닥 종합", unit: "pt", sym: ".IXIC", kind: "index", close: "16:00" },
+  { id: "dow", group: "주식", name: "다우 존스", unit: "pt", sym: ".DJI", kind: "index", close: "16:00" },
+  { id: "usdkrw", group: "환율", name: "원/달러", unit: "원", sym: "KRW=", kind: "market" },
+  { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
+  { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
+  { id: "us10y", group: "채권", name: "미 국채 10년 금리", unit: "%", sym: "US10Y", kind: "rate" },
+  { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC.CB=", kind: "market" },
 ];
 
-const TZ_LABEL = {
-  "Asia/Seoul": "한국 시간",
-  "America/New_York": "뉴욕 시간",
-  "Europe/London": "런던 시간",
-  "UTC": "UTC",
-};
-
-const round = (v, d = 2) => (typeof v === "number" && isFinite(v) ? Number(v.toFixed(d)) : MISSING);
 const isNum = (v) => typeof v === "number" && isFinite(v);
-
-// 시각을 특정 시간대 기준 "YYYY-MM-DD" / "HH:MM" 조각으로
-function parts(epochSec, timeZone) {
-  const p = new Intl.DateTimeFormat("en-CA", {
-    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
-  }).formatToParts(new Date(epochSec * 1000));
-  const g = (t) => (p.find((x) => x.type === t) || {}).value;
-  const hour = g("hour") === "24" ? "00" : g("hour");
-  return { date: `${g("year")}-${g("month")}-${g("day")}`, time: `${hour}:${g("minute")}`, sec: g("second") };
-}
-const kstIso = (epochSec) => {
-  const p = parts(epochSec, "Asia/Seoul");
-  return `${p.date}T${p.time}:${p.sec}+09:00`;
+const round = (v, d = 2) => (isNum(v) ? Number(v.toFixed(d)) : MISSING);
+const num = (s) => {
+  if (s === undefined || s === null || s === "") return undefined;
+  const n = Number(String(s).replace(/[,%+\s]/g, ""));
+  return isFinite(n) ? n : undefined;
 };
+
+// epoch(초)를 한국 시간 ISO 문자열로
+function kstIso(epochMs) {
+  const p = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  }).formatToParts(new Date(epochMs));
+  const g = (t) => (p.find((x) => x.type === t) || {}).value;
+  return `${g("year")}-${g("month")}-${g("day")}T${g("hour") === "24" ? "00" : g("hour")}:${g("minute")}:${g("second")}+09:00`;
+}
+const kstDate = (epochMs) => kstIso(epochMs).slice(0, 10);
+
+// CNBC last_time: "2026-12-02T20:05:40.000+0900" 또는 "2026-12-01"(날짜만 = 마감)
+function describeTime(lastTime) {
+  const m = String(lastTime || "").match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2})[^+-]*([+-]\d{4}))?/);
+  if (!m) return { date: undefined };
+  const [, date, time, offset] = m;
+  const label = offset === "+0900" ? "한국 시간" : (offset === "-0500" || offset === "-0400") ? "뉴욕 시간" : offset ? `UTC${offset.slice(0, 3)}:${offset.slice(3)}` : undefined;
+  return { date, time, label };
+}
 
 async function fetchText(url) {
   const res = await fetch(url, { headers: HEADERS });
@@ -56,59 +60,46 @@ async function fetchText(url) {
   return res.text();
 }
 
-async function fetchChart(sym) {
-  let lastErr;
-  for (const host of ["query1", "query2"]) {
-    try {
-      const url = `https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d&includePrePost=false`;
-      const json = JSON.parse(await fetchText(url));
-      const r = json?.chart?.result?.[0];
-      if (!r?.meta) throw new Error(`no result for ${sym}`);
-      return r;
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr;
+async function fetchQuotes() {
+  const symbols = METRICS.map((m) => m.sym).join("|");
+  const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(symbols)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
+  const json = JSON.parse(await fetchText(url));
+  const list = json?.FormattedQuoteResult?.FormattedQuote || [];
+  return new Map(list.filter((q) => q && q.code === 0).map((q) => [q.symbol, q]));
 }
 
-function buildMetric(def, r, nowSec) {
-  const meta = r.meta;
-  const q = r.indicators?.quote?.[0] || {};
-  const bars = (r.timestamp || []).map((t, i) => ({ t, o: q.open?.[i], h: q.high?.[i], l: q.low?.[i], c: q.close?.[i] }))
-    .filter((b) => isNum(b.c));
-  const last = bars.at(-1);
-  const prev = bars.at(-2);
-  const price = isNum(meta.regularMarketPrice) ? meta.regularMarketPrice : last?.c;
-  const prevClose = prev ? prev.c : meta.chartPreviousClose;
-  if (!isNum(price)) throw new Error(`no price for ${def.sym}`);
-
-  const change = isNum(prevClose) ? price - prevClose : undefined;
-  const changePct = isNum(prevClose) && prevClose !== 0 ? (change / prevClose) * 100 : undefined;
-
-  const tz = meta.exchangeTimezoneName || "UTC";
-  const tzLabel = TZ_LABEL[tz] || tz;
-  const marketTime = meta.regularMarketTime || last?.t || nowSec;
-  const p = parts(marketTime, tz);
-  const reg = meta.currentTradingPeriod?.regular;
-  const live = reg && nowSec >= reg.start && nowSec < reg.end;
-
-  let asOf;
-  if (def.kind === "index") asOf = live ? `${p.date} ${p.time} 장중 (${tzLabel})` : `${p.date} 종가 (${tzLabel} 기준)`;
-  else asOf = `${p.date} ${p.time} 시세 (${tzLabel})`;
-
+function buildMetric(def, q, nowMs) {
+  const last = num(q.last);
+  if (!isNum(last)) throw new Error(`no price for ${def.sym}`);
+  const prevClose = num(q.previous_day_closing);
   const isRate = def.kind === "rate";
-  const src = { name: "Yahoo Finance", url: `https://finance.yahoo.com/quote/${encodeURIComponent(def.sym)}` };
+  const d = isRate ? 3 : 2;
+  const change = isNum(prevClose) ? last - prevClose : num(q.change);
+  const changePct = isRate ? undefined : (isNum(prevClose) && prevClose !== 0 ? (change / prevClose) * 100 : num(q.change_pct));
+
+  const t = describeTime(q.last_time);
+  let asOf;
+  if (!t.date) asOf = MISSING;
+  else if (def.kind === "index") {
+    const closed = !t.time || t.time >= def.close;
+    asOf = closed ? `${t.date} 종가${t.label ? ` (${t.label} 기준)` : ""}` : `${t.date} ${t.time} 장중 (${t.label})`;
+  } else {
+    asOf = `${t.date}${t.time ? ` ${t.time}` : ""} 시세${t.label ? ` (${t.label})` : ""}`;
+  }
+
+  const src = { name: "CNBC", url: `https://www.cnbc.com/quotes/${encodeURIComponent(def.sym)}` };
   return {
     id: def.id, group: def.group, name: def.name, unit: def.unit,
-    value: round(price, isRate ? 3 : 2),
-    change: round(change, isRate ? 3 : 2),
+    value: round(last, d),
+    change: round(change, d),
     changePct: isRate ? MISSING : round(changePct, 2),
-    open: round(last?.o, isRate ? 3 : 2),
-    high: round(last?.h, isRate ? 3 : 2),
-    low: round(last?.l, isRate ? 3 : 2),
+    open: round(num(q.open), d),
+    high: round(num(q.high), d),
+    low: round(num(q.low), d),
     asOf,
     source: src,
     ohlcSource: src,
-    collectedAt: kstIso(nowSec),
+    collectedAt: kstIso(nowMs),
     note: isRate ? "금리는 등락률 미사용" : "",
   };
 }
@@ -127,8 +118,7 @@ async function fetchNews(query, lang, count) {
     const source = g("source");
     let title = g("title");
     if (source && title.endsWith(` - ${source}`)) title = title.slice(0, -(source.length + 3));
-    const pub = Date.parse(g("pubDate"));
-    return { title, url: g("link"), press: source || MISSING, pub };
+    return { title, url: g("link"), press: source || MISSING, pub: Date.parse(g("pubDate")) };
   }).filter((n) => n.title && n.url && isFinite(n.pub));
   items.sort((a, b) => b.pub - a.pub);
   const seen = new Set();
@@ -136,20 +126,25 @@ async function fetchNews(query, lang, count) {
 }
 
 async function main() {
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowMs = Date.now();
   let prev = { metrics: [], news: [] };
   try {
     const src = await readFile(FILE, "utf8");
     prev = new Function("window", `${src}\n;return window.MARKET_DATA;`)({}) || prev;
   } catch (e) { console.warn("이전 numbers.js를 읽지 못함:", e.message); }
 
+  let quotes = new Map();
+  try { quotes = await fetchQuotes(); } catch (e) { console.warn("시세 요청 실패:", e.message); }
+
   const metrics = [];
   let fresh = 0;
   for (const def of METRICS) {
     try {
-      metrics.push(buildMetric(def, await fetchChart(def.sym), nowSec));
+      const q = quotes.get(def.sym);
+      if (!q) throw new Error("응답에 없음");
+      metrics.push(buildMetric(def, q, nowMs));
       fresh++;
-      console.log(`OK ${def.id}`);
+      console.log(`OK ${def.id} ${q.last} (${q.last_time})`);
     } catch (e) {
       console.warn(`FAIL ${def.id}: ${e.message}`);
       const old = prev.metrics?.find((m) => m.id === def.id);
@@ -157,7 +152,7 @@ async function main() {
         id: def.id, group: def.group, name: def.name, unit: def.unit,
         value: MISSING, change: MISSING, changePct: MISSING, open: MISSING, high: MISSING, low: MISSING,
         asOf: MISSING, source: { name: MISSING, url: "" }, ohlcSource: { name: MISSING, url: "" },
-        collectedAt: kstIso(nowSec), note: "시세를 가져오지 못함",
+        collectedAt: kstIso(nowMs), note: "시세를 가져오지 못함",
       });
     }
   }
@@ -168,8 +163,8 @@ async function main() {
     const us = await fetchNews("Wall Street stocks close", "en", 2);
     const fetched = [...kr, ...us].map((n) => ({
       title: n.title, press: n.press, url: n.url,
-      publishedAt: parts(Math.floor(n.pub / 1000), "Asia/Seoul").date,
-      collectedAt: kstIso(nowSec),
+      publishedAt: kstDate(n.pub),
+      collectedAt: kstIso(nowMs),
     }));
     if (fetched.length >= 3) news = fetched;
     console.log(`news ${fetched.length}`);
@@ -180,9 +175,9 @@ async function main() {
     process.exit(0);
   }
 
-  const data = { generatedAt: kstIso(nowSec), metrics, news };
+  const data = { generatedAt: kstIso(nowMs), metrics, news };
   const out = `// 시황 현황판 숫자 파일 (GitHub Actions가 5분마다 자동 생성)
-// - 시세: Yahoo Finance 차트 데이터(지연 시세일 수 있음), 뉴스: Google 뉴스 RSS
+// - 시세: CNBC 시세 데이터(지연 시세일 수 있음), 뉴스: Google 뉴스 RSS
 // - 가져오지 못한 지표는 이전 값을 그대로 두며, 그 값의 asOf·collectedAt이 함께 남는다.
 window.MARKET_DATA = ${JSON.stringify(data, null, 2)};
 `;
