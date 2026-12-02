@@ -1,6 +1,6 @@
 const MISSING = "확인 필요";
 const REFRESH_MS = 3 * 60 * 1000;
-const GROUP_EN = { "주식": "Equity", "환율": "FX", "원자재": "Commodities", "채권": "Rates", "암호화폐": "Crypto" };
+const GROUP_EN = { "주식": "Equity", "환율": "FX", "원자재": "Commodities", "채권": "Rates", "암호화폐": "Crypto", "미국 시총 TOP 10": "US Top 10" };
 
 const isNum = (v) => typeof v === "number" && isFinite(v);
 const fmt = (v, d = 2) => isNum(v)
@@ -50,6 +50,7 @@ function cardHtml(m) {
     <div class="chg">${changeHtml(m)}</div>
     ${ohlcHtml(m)}
     <div class="info">
+      ${m.marketCap ? `<p>시가총액 ${esc(m.marketCap)}</p>` : ""}
       <p>기준 ${esc(m.asOf)}</p>
       ${m.note ? `<p class="note">※ ${esc(m.note)}</p>` : ""}
     </div>

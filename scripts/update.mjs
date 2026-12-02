@@ -26,6 +26,24 @@ const METRICS = [
   { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC.CB=", kind: "market" },
 ];
 
+// 미국 시가총액 상위 10개 기업: 아래 후보 대형주의 실제 시가총액을 매번 받아 상위 10개를 고른다.
+const US_GROUP = "미국 시총 TOP 10";
+const US_POOL = [
+  ["AAPL", "애플"], ["NVDA", "엔비디아"], ["GOOGL", "알파벳"], ["MSFT", "마이크로소프트"], ["AMZN", "아마존"],
+  ["META", "메타"], ["TSLA", "테슬라"], ["AVGO", "브로드컴"], ["LLY", "일라이 릴리"], ["BRK.B", "버크셔 해서웨이"],
+  ["WMT", "월마트"], ["JPM", "JP모건"], ["V", "비자"], ["AMD", "AMD"], ["XOM", "엑슨모빌"],
+  ["JNJ", "존슨앤드존슨"], ["MA", "마스터카드"], ["ABBV", "애브비"], ["COST", "코스트코"], ["PLTR", "팔란티어"],
+  ["PG", "P&G"], ["HD", "홈디포"], ["ORCL", "오라클"], ["BAC", "뱅크오브아메리카"], ["UNH", "유나이티드헬스"], ["NFLX", "넷플릭스"],
+];
+// "5.104T" → 5.104e12
+const capNum = (s) => {
+  const m = String(s || "").match(/^([\d.]+)\s*([TBM]?)$/);
+  if (!m) return undefined;
+  return Number(m[1]) * ({ T: 1e12, B: 1e9, M: 1e6 }[m[2]] || 1);
+};
+// 5.104e12 → "5.10조 달러", 8.6071e11 → "8,607억 달러"
+const capLabel = (v) => (v >= 1e12 ? `${(v / 1e12).toFixed(2)}조 달러` : `${Math.round(v / 1e8).toLocaleString("en-US")}억 달러`);
+
 const isNum = (v) => typeof v === "number" && isFinite(v);
 const round = (v, d = 2) => (isNum(v) ? Number(v.toFixed(d)) : MISSING);
 const num = (s) => {
@@ -60,8 +78,8 @@ async function fetchText(url) {
   return res.text();
 }
 
-async function fetchQuotes() {
-  const symbols = METRICS.map((m) => m.sym).join("|");
+async function fetchQuotes(symList = METRICS.map((m) => m.sym)) {
+  const symbols = symList.join("|");
   const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(symbols)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
   const json = JSON.parse(await fetchText(url));
   const list = json?.FormattedQuoteResult?.FormattedQuote || [];
@@ -159,6 +177,25 @@ async function main() {
         collectedAt: kstIso(nowMs), note: "시세를 가져오지 못함",
       });
     }
+  }
+
+  // 미국 시가총액 상위 10개
+  try {
+    const pool = await fetchQuotes(US_POOL.map(([sym]) => sym));
+    const ranked = US_POOL
+      .map(([sym, ko]) => ({ sym, ko, q: pool.get(sym), cap: capNum(pool.get(sym)?.mktcapView) }))
+      .filter((x) => x.q && isNum(x.cap))
+      .sort((a, b) => b.cap - a.cap)
+      .slice(0, 10);
+    if (ranked.length < 10) throw new Error(`시가총액을 받은 종목이 ${ranked.length}개뿐`);
+    ranked.forEach((x, i) => {
+      const def = { id: `us-${x.sym.toLowerCase().replace(/\./g, "")}`, group: US_GROUP, name: `${i + 1}. ${x.ko} · ${x.sym}`, unit: "달러", sym: x.sym, kind: "index", close: "16:00" };
+      metrics.push({ ...buildMetric(def, x.q, nowMs), marketCap: capLabel(x.cap) });
+    });
+    console.log(`US top10: ${ranked.map((x) => `${x.sym} ${x.q.mktcapView}`).join(", ")}`);
+  } catch (e) {
+    console.warn("미국 시총 상위 10개를 가져오지 못함:", e.message);
+    metrics.push(...(prev.metrics || []).filter((m) => m.group === US_GROUP));
   }
 
   let news = prev.news || [];
