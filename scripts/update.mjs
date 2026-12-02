@@ -300,8 +300,18 @@ async function main() {
 
   let news = prev.news || [];
   try {
-    const kr = await fetchNews("코스피 마감 시황", "ko", 4);
-    const us = await fetchNews("Wall Street stocks close", "en", 2);
+    // 한국 기사 12개(국내 증시·뉴욕증시·환율 검색 결과를 합쳐 중복 제목 제거, 최신순) + 미국 영문 기사 3개
+    // 최근 48시간 안의 기사만 쓴다.
+    const since = nowMs - 48 * 3600 * 1000;
+    const recent = (list) => list.filter((n) => n.pub >= since);
+    const uniq = (list) => { const seen = new Set(); return list.filter((n) => (seen.has(n.title) ? false : seen.add(n.title))); };
+    const krPools = await Promise.all([
+      fetchNews("코스피 마감 시황", "ko", 10),
+      fetchNews("뉴욕증시 마감", "ko", 8),
+      fetchNews("원달러 환율 마감", "ko", 6),
+    ]);
+    const kr = uniq(recent(krPools.flat()).sort((a, b) => b.pub - a.pub)).slice(0, 12);
+    const us = uniq(recent(await fetchNews("Wall Street stocks close", "en", 8))).slice(0, 3);
     const fetched = [...kr, ...us].map((n) => ({
       title: n.title, press: n.press, url: n.url,
       publishedAt: kstDate(n.pub),
