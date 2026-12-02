@@ -19,6 +19,7 @@ const METRICS = [
   { id: "sp500", group: "주식", name: "S&P 500", unit: "pt", sym: ".SPX", kind: "index", close: "16:00" },
   { id: "nasdaq", group: "주식", name: "나스닥 종합", unit: "pt", sym: ".IXIC", kind: "index", close: "16:00" },
   { id: "dow", group: "주식", name: "다우 존스", unit: "pt", sym: ".DJI", kind: "index", close: "16:00" },
+  { id: "ndx", group: "주식", name: "나스닥 100", unit: "pt", sym: ".NDX", kind: "index", close: "16:00" },
   { id: "usdkrw", group: "환율", name: "원/달러 (USD)", unit: "원", sym: "KRW=", kind: "market" },
   { id: "jpykrw", group: "환율", name: "원/엔 (100엔)", unit: "원", sym: "JPYKRW=", kind: "market", scale: 100 }, // CNBC는 1엔 기준 → 100엔 기준으로 표시
   { id: "eurkrw", group: "환율", name: "원/유로 (EUR)", unit: "원", sym: "EURKRW=", kind: "market" },
