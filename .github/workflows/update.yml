@@ -20,10 +20,11 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: market-update
-  cancel-in-progress: false
+  cancel-in-progress: false  # 실행 중인 것은 끝까지 두고, 대기는 최신 1개만 남긴다
 
 jobs:
   update:
@@ -66,3 +67,13 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # GitHub의 schedule(cron)은 실제로 2~4시간에 한 번만 도는 일이 많아서,
+      # 한 번 끝날 때마다 스스로 다음 실행을 예약한다(약 5분 간격). 끊겨도 위 cron이 다시 이어 붙인다.
+      - name: Schedule next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 200
+          gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main

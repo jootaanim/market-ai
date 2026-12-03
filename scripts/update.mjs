@@ -31,6 +31,8 @@ const METRICS = [
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
   { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC.CB=", kind: "market" },
   { id: "eth", group: "암호화폐", name: "이더리움", unit: "달러", sym: "ETH.CB=", kind: "market" },
+  // CNBC에 BNB 시세가 없어 바이낸스 공개 시세(BNB/USDT, 24시간 기준)를 쓴다
+  { id: "bnb", group: "암호화폐", name: "BNB", unit: "달러", kind: "market", source: "binance", pair: "BNBUSDT" },
 ];
 
 // 미국 시가총액 상위 10개 기업: 아래 후보 대형주의 실제 시가총액을 매번 받아 상위 10개를 고른다.
@@ -132,6 +134,21 @@ async function fetchEcos(def, nowMs) {
     asOf: `${last.time.slice(0, 4)}-${last.time.slice(4, 6)}-${last.time.slice(6, 8)} 일별 금리 (한국은행)`,
     source: src, ohlcSource: src, collectedAt: kstIso(nowMs),
     note: "일별 확정 금리 · 시가·고가·저가 없음",
+  };
+}
+
+// 바이낸스 공개 시세(24시간 기준). data-api.binance.vision은 미국 서버에서도 열린다.
+async function fetchBinance(def, nowMs) {
+  const r = await fetchJson(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${def.pair}`);
+  const last = num(r.lastPrice);
+  if (!isNum(last)) throw new Error("가격 없음");
+  const src = { name: "바이낸스", url: `https://www.binance.com/en/trade/${def.pair.replace("USDT", "_USDT")}` };
+  return {
+    id: def.id, group: def.group, name: def.name, unit: def.unit,
+    value: round(last, 2), change: round(num(r.priceChange), 2), changePct: round(num(r.priceChangePercent), 2),
+    open: round(num(r.openPrice), 2), high: round(num(r.highPrice), 2), low: round(num(r.lowPrice), 2),
+    asOf: `${kstIso(r.closeTime || nowMs).slice(0, 16).replace("T", " ")} 시세 (한국 시간, 24시간 기준)`,
+    source: src, ohlcSource: src, collectedAt: kstIso(nowMs), note: "USDT 기준 시세",
   };
 }
 
@@ -244,6 +261,12 @@ async function main() {
         metrics.push(await fetchEcos(def, nowMs));
         fresh++;
         console.log(`OK ${def.id} (ecos)`);
+        continue;
+      }
+      if (def.source === "binance") {
+        metrics.push(await fetchBinance(def, nowMs));
+        fresh++;
+        console.log(`OK ${def.id} (binance)`);
         continue;
       }
       if (def.source === "naver-bond") {
