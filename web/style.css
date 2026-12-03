@@ -231,4 +231,5 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
 .rc-del { position: absolute; top: 14px; right: 0; width: 26px; height: 26px; padding: 0; font: inherit; font-size: 18px; line-height: 1; color: var(--faint); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
 .rc-del:hover { color: var(--bg); background: var(--ink); border-color: var(--ink); }
 .rc-card .name { padding-right: 32px; }
-@media (max-width: 599px) { .rc-del { top: 8px; width: 22px; height: 22px; font-size: 15px; } .rc-card .name { padding-right: 26px; } }
+@media (max-width: 599px) { .rc-del { top: 6px; width: 30px; height: 30px; font-size: 20px; color: var(--sub); border-color: var(--sub); } .rc-del::after { content: ""; position: absolute; inset: -8px; } .rc-card .name { padding-right: 34px; } }
+@media (hover: none) { .rc-del { color: var(--sub); border-color: var(--sub); } .rc-del:hover { color: var(--sub); background: none; border-color: var(--sub); } .rc-del:active { color: var(--bg); background: var(--ink); } }
