@@ -39,6 +39,9 @@ jobs:
 
       - name: Fetch latest market data
         run: node scripts/update.mjs
+        env:
+          # 선택: 한국은행 ECOS 인증키를 저장소 비밀값 ECOS_KEY로 넣으면 그 키를 쓴다(없으면 공개 sample 키)
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
 
       - name: Commit numbers.js
         run: |

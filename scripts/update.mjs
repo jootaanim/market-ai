@@ -25,7 +25,7 @@ const METRICS = [
   { id: "eurkrw", group: "환율", name: "원/유로 (EUR)", unit: "원", sym: "EURKRW=", kind: "market" },
   { id: "us10y", group: "채권금리", name: "미국 국채 10년", unit: "%", sym: "US10Y", kind: "rate" },
   { id: "kr3y", group: "채권금리", name: "한국 국고채 3년", unit: "%", kind: "rate", source: "naver-bond", code: "KR3YT=RR" },
-  { id: "krcorp3y", group: "채권금리", name: "한국 회사채 3년 (AA-)", unit: "%", kind: "rate", source: "none" },
+  { id: "krcorp3y", group: "채권금리", name: "한국 회사채 3년 (AA-)", unit: "%", kind: "rate", source: "ecos", stat: "817Y002", item: "010300000" },
   { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
   { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC.CB=", kind: "market" },
@@ -105,6 +105,32 @@ async function fetchNaverBond(def, nowMs) {
     open: round(num(r.openPrice) || undefined, 3), high: round(num(r.highPrice) || undefined, 3), low: round(num(r.lowPrice) || undefined, 3),
     asOf: traded ? `${traded.slice(0, 10)} ${traded.slice(11, 16)} 시세 (한국 시간)` : MISSING,
     source: src, ohlcSource: src, collectedAt: kstIso(nowMs), note: "금리는 등락률 미사용",
+  };
+}
+
+// 한국은행 ECOS 시장금리(일별). 인증키는 환경변수 ECOS_KEY가 있으면 쓰고, 없으면 공개 sample 키(최근 값 조회 가능, 10건 제한)를 쓴다.
+// 일별 확정 금리라 시가·고가·저가는 없고, 변동폭은 직전 영업일 값과의 차이로 계산한다.
+async function fetchEcos(def, nowMs) {
+  const key = process.env.ECOS_KEY || "sample";
+  const ymd = (ms) => kstDate(ms).replace(/-/g, "");
+  const url = `https://ecos.bok.or.kr/api/StatisticSearch/${key}/json/kr/1/10/${def.stat}/D/${ymd(nowMs - 9 * 86400000)}/${ymd(nowMs)}/${def.item}`;
+  const j = await fetchJson(url);
+  const rows = (j?.StatisticSearch?.row || [])
+    .map((r) => ({ time: String(r.TIME), v: num(r.DATA_VALUE) }))
+    .filter((r) => isNum(r.v))
+    .sort((a, b) => a.time.localeCompare(b.time));
+  if (!rows.length) throw new Error(j?.RESULT?.MESSAGE || "ECOS 데이터 없음");
+  const last = rows.at(-1);
+  const prev = rows.at(-2);
+  const src = { name: "한국은행 ECOS", url: "https://ecos.bok.or.kr/" };
+  return {
+    id: def.id, group: def.group, name: def.name, unit: def.unit,
+    value: round(last.v, 3),
+    change: prev ? round(last.v - prev.v, 3) : MISSING,
+    changePct: MISSING, open: MISSING, high: MISSING, low: MISSING,
+    asOf: `${last.time.slice(0, 4)}-${last.time.slice(4, 6)}-${last.time.slice(6, 8)} 일별 금리 (한국은행)`,
+    source: src, ohlcSource: src, collectedAt: kstIso(nowMs),
+    note: "일별 확정 금리 · 시가·고가·저가 없음",
   };
 }
 
@@ -211,6 +237,12 @@ async function main() {
           asOf: MISSING, source: { name: MISSING, url: "" }, ohlcSource: { name: MISSING, url: "" },
           collectedAt: kstIso(nowMs), note: "자동 수집 출처 준비 중",
         });
+        continue;
+      }
+      if (def.source === "ecos") {
+        metrics.push(await fetchEcos(def, nowMs));
+        fresh++;
+        console.log(`OK ${def.id} (ecos)`);
         continue;
       }
       if (def.source === "naver-bond") {

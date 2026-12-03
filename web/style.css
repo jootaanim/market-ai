@@ -5,6 +5,8 @@
   --line: #e4e4e4; --soft: #f4f4f4;
   --blue: #375fff; --up: #ff4800; --down: #375fff;
   --up-bg: #fff1eb; --down-bg: #ebf1ff;
+  /* 뉴스 카드 파스텔: 블러시·버터·민트·스카이·라일락·그레이지 (29CM의 부드러운 단색 면 느낌) */
+  --p1: #fde7e3; --p2: #fff3d1; --p3: #e2f2e8; --p4: #e3ecff; --p5: #efe7fb; --p6: #f2ebe2;
   --pad: 40px;
 }
 @media (prefers-color-scheme: dark) {
@@ -13,6 +15,7 @@
     --line: #27272a; --soft: #19191a;
     --blue: #5b7fff; --up: #ff6933; --down: #5b7fff;
     --up-bg: rgba(255, 105, 51, .15); --down-bg: rgba(91, 127, 255, .17);
+    --p1: #3a2623; --p2: #3a3321; --p3: #20332a; --p4: #212c4a; --p5: #2d2640; --p6: #332e27;
   }
 }
 
@@ -85,13 +88,19 @@ main { max-width: 1280px; margin: 0 auto; padding: 0 var(--pad) 88px; }
 .missing { color: var(--faint); font-weight: 500; }
 
 /* ── 뉴스: 번호 목록 ──────────────────── */
-.news ul { list-style: none; margin: 0; padding: 0; }
-.news li + li { border-top: 1px solid var(--line); }
-.news li a { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; padding: 16px 0; }
+.news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.news li { border-radius: 4px; background: var(--soft); }
+.news li:nth-child(6n+1) { background: var(--p1); }
+.news li:nth-child(6n+2) { background: var(--p2); }
+.news li:nth-child(6n+3) { background: var(--p3); }
+.news li:nth-child(6n+4) { background: var(--p4); }
+.news li:nth-child(6n+5) { background: var(--p5); }
+.news li:nth-child(6n) { background: var(--p6); }
+.news li a { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; padding: 16px; }
 .news .no { font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--ink); }
 .news .title { display: block; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
 .news a:hover .title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.news .sub { display: block; margin-top: 6px; font-size: 11px; color: var(--faint); }
+.news .sub { display: block; margin-top: 6px; font-size: 11px; color: var(--sub); }
 
 /* ── 하단 ─────────────────────────────── */
 footer { max-width: 1280px; margin: 0 auto; padding: 0 var(--pad) 56px; }
@@ -110,7 +119,7 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
   .ohlc { grid-template-columns: 1fr; gap: 4px; }
   .ohlc div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .ohlc dd { margin: 0; font-size: 12px; }
-  .news li a { grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 14px 0; }
+  .news li a { grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 14px 12px; }
   .news .no { font-size: 12px; }
   .news .title { font-size: 13px; }
 }
@@ -147,7 +156,8 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
   .ohlc .missing, .ohlc-empty { font-size: 9px; }
   .ohlc-empty { margin-top: 10px; padding-top: 8px; }
   .info { margin-top: 8px; font-size: 9px; line-height: 1.5; }
-  .news li a { grid-template-columns: 1fr; gap: 2px; padding: 10px 0; }
+  .news ul { gap: 6px; }
+  .news li a { grid-template-columns: 1fr; gap: 2px; padding: 10px 8px; }
   .news .no { font-size: 10px; }
   .news .title { font-size: 11px; line-height: 1.4; }
   .news .sub { margin-top: 3px; font-size: 9px; }
