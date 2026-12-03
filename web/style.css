@@ -6,7 +6,7 @@
   --blue: #375fff; --up: #ff4800; --down: #375fff;
   --up-bg: #fff1eb; --down-bg: #ebf1ff;
   /* 뉴스 카드 파스텔: 블러시·버터·민트·스카이·라일락·그레이지 (29CM의 부드러운 단색 면 느낌) */
-  --p1: #fde7e3; --p2: #fff3d1; --p3: #e2f2e8; --p4: #e3ecff; --p5: #efe7fb; --p6: #f2ebe2;
+  --p1: #f5f3f0; --p2: #f0eeea; --p3: #f4f4f2; --p4: #eceae6; --p5: #f6f5f2; --p6: #efedea;
   --pad: 40px;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,7 +15,7 @@
     --line: #27272a; --soft: #19191a;
     --blue: #5b7fff; --up: #ff6933; --down: #5b7fff;
     --up-bg: rgba(255, 105, 51, .15); --down-bg: rgba(91, 127, 255, .17);
-    --p1: #3a2623; --p2: #3a3321; --p3: #20332a; --p4: #212c4a; --p5: #2d2640; --p6: #332e27;
+    --p1: #26262a; --p2: #2b2b2e; --p3: #28282b; --p4: #2e2e31; --p5: #252528; --p6: #2c2c2f;
   }
 }
 
