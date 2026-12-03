@@ -184,12 +184,22 @@
     const liveBy = new Map(live.map((x) => [String(x.symbol).toUpperCase(), x]));
     const snap = kr?.us || {};
     const html = items.map((r) => {
-      if (r.k === "kr") { const row = kr?.rows?.find((x) => x[0] === r.id); return row ? krCard(row, kr) : ""; }
-      return liveBy.has(r.id) ? usCard(liveBy.get(r.id)) : snap[r.id] ? usCard(snap[r.id], kr?.generatedAt) : "";
+      let card = "";
+      if (r.k === "kr") { const row = kr?.rows?.find((x) => x[0] === r.id); card = row ? krCard(row, kr) : ""; }
+      else card = liveBy.has(r.id) ? usCard(liveBy.get(r.id)) : snap[r.id] ? usCard(snap[r.id], kr?.generatedAt) : "";
+      return card.replace("<article class=\"card\">", `<article class="card rc-card"><button type="button" class="rc-del" data-k="${esc(r.k)}" data-id="${esc(r.id)}" aria-label="${esc(r.name)} 삭제" title="목록에서 삭제">×</button>`);
     }).join("");
     rcBox.innerHTML = html;
     rcWrap.hidden = !html;
   }
+  if (rcBox) rcBox.addEventListener("click", (e) => {
+    const b = e.target.closest(".rc-del");
+    if (!b) return;
+    recent = recent.filter((x) => !(x.k === b.dataset.k && x.id === b.dataset.id));
+    writeRecent(recent);
+    renderRecent();
+    renderRecentCards();
+  });
   renderRecentCards();
   setInterval(renderRecentCards, 180000);
 

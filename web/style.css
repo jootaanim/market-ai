@@ -227,3 +227,8 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
 .recent-cards { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
 .recent-cards-title { margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--ink); }
 .recent-cards-title span { font-weight: 400; color: var(--faint); }
+.rc-card { position: relative; }
+.rc-del { position: absolute; top: 14px; right: 0; width: 26px; height: 26px; padding: 0; font: inherit; font-size: 18px; line-height: 1; color: var(--faint); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+.rc-del:hover { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.rc-card .name { padding-right: 32px; }
+@media (max-width: 599px) { .rc-del { top: 8px; width: 22px; height: 22px; font-size: 15px; } .rc-card .name { padding-right: 26px; } }
