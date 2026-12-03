@@ -222,3 +222,8 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
   .recent-empty { font-size: 11px; }
   .recent-clear { margin-left: 0; font-size: 11px; }
 }
+
+/* 최근 검색한 주가 4개 */
+.recent-cards { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.recent-cards-title { margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.recent-cards-title span { font-weight: 400; color: var(--faint); }

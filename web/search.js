@@ -162,8 +162,36 @@
     recent = [e, ...recent.filter((x) => !(x.k === e.k && x.id === e.id))].slice(0, MAX_RECENT);
     writeRecent(recent);
     renderRecent();
+    if (typeof renderRecentCards === "function") renderRecentCards();
   }
   renderRecent();
+
+  // ── 최근 검색한 4개 종목의 주가를 항상 보여 준다(검색 결과 아래, 3분마다 갱신) ──
+  const rcWrap = document.getElementById("recent-cards-wrap");
+  const rcBox = document.getElementById("recent-cards");
+  let rcSeq = 0;
+  async function renderRecentCards() {
+    if (!rcWrap || !rcBox) return;
+    const items = recent.slice(0, 4);
+    if (!items.length) { rcWrap.hidden = true; rcBox.innerHTML = ""; return; }
+    const my = ++rcSeq;
+    const kr = await loadKr();
+    if (my !== rcSeq) return;
+    const usIds = items.filter((r) => r.k === "us").map((r) => r.id);
+    let live = [];
+    if (usIds.length) { try { live = await fetchUs(usIds); } catch { /* 실패하면 저장된 값 사용 */ } }
+    if (my !== rcSeq) return;
+    const liveBy = new Map(live.map((x) => [String(x.symbol).toUpperCase(), x]));
+    const snap = kr?.us || {};
+    const html = items.map((r) => {
+      if (r.k === "kr") { const row = kr?.rows?.find((x) => x[0] === r.id); return row ? krCard(row, kr) : ""; }
+      return liveBy.has(r.id) ? usCard(liveBy.get(r.id)) : snap[r.id] ? usCard(snap[r.id], kr?.generatedAt) : "";
+    }).join("");
+    rcBox.innerHTML = html;
+    rcWrap.hidden = !html;
+  }
+  renderRecentCards();
+  setInterval(renderRecentCards, 180000);
 
   // ── 검색 ──
   let seq = 0;
@@ -274,5 +302,5 @@
     input.value = r.name;
     run(r.id, { now: true, only: r });
   });
-  if (recentClear) recentClear.addEventListener("click", () => { recent = []; writeRecent(recent); renderRecent(); });
+  if (recentClear) recentClear.addEventListener("click", () => { recent = []; writeRecent(recent); renderRecent(); renderRecentCards(); });
 })();
