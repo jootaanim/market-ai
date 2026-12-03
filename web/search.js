@@ -78,7 +78,7 @@
     return m[2] ? `${m[1]} ${m[2]} 시세${zone ? ` (${zone})` : ""}` : `${m[1]} 종가`;
   };
 
-  function usCard(q) {
+  function usCard(q, snapAt) {
     const cur = q.currencyCode;
     const unit = CUR[cur] || cur || "";
     const price = num(q.last);
@@ -101,7 +101,7 @@
       <div class="info">
         ${extLabel && extPrice !== undefined ? `<p>${extLabel} ${nf(extPrice, 2)}${esc(unit)}${num(ext.change_pct) !== undefined ? ` (${num(ext.change_pct) > 0 ? "+" : ""}${nf(num(ext.change_pct), 2)}%)` : ""}</p>` : ""}
         ${cap ? `<p>시가총액 ${esc(cap)}</p>` : ""}
-        <p>기준 ${esc(timeOf(q.last_time) || MISSING)} · CNBC</p>
+        <p>기준 ${esc(timeOf(q.last_time) || MISSING)} · CNBC${snapAt ? ` · 실시간 조회 대신 목록 기준(${esc(ago(snapAt))} 갱신)` : ""}</p>
         <p><a href="https://www.cnbc.com/quotes/${encodeURIComponent(q.symbol)}" target="_blank" rel="noopener">CNBC에서 보기</a></p>
       </div>
     </article>`;
@@ -111,9 +111,14 @@
 
   async function fetchUs(symbols) {
     const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${symbols.map(encodeURIComponent).join("%7C")}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const j = await res.json();
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 5000);
+    let j;
+    try {
+      const res = await fetch(url, { signal: ctl.signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      j = await res.json();
+    } finally { clearTimeout(timer); }
     const list = j?.FormattedQuoteResult?.FormattedQuote || [];
     const by = new Map(list.filter((q) => q && q.code === 0 && num(q.last) !== undefined).map((q) => [String(q.symbol).toUpperCase(), q]));
     return symbols.map((s) => by.get(s)).filter(Boolean);
@@ -145,17 +150,21 @@
     const krHtml = krRows.map((r) => krCard(r, kr)).join("");
     box.innerHTML = krHtml + (usSymbols.length ? msg("해외 종목 조회 중…") : "");
 
-    let usHtml = "", usErr = false;
+    // 실시간 조회가 되면 그 값을, 안 되면(차단·네트워크 오류) 수집 작업이 저장해 둔 목록 값을 보여 준다
+    let live = [], usErr = false;
     if (usSymbols.length) {
-      try { usHtml = (await fetchUs(usSymbols)).map(usCard).join(""); } catch { usErr = true; }
+      try { live = await fetchUs(usSymbols); } catch { usErr = true; }
       if (my !== seq) return;
     }
+    const liveBy = new Map(live.map((x) => [String(x.symbol).toUpperCase(), x]));
+    const snap = kr?.us || {};
+    const usHtml = usSymbols.map((s) => (liveBy.has(s) ? usCard(liveBy.get(s)) : snap[s] ? usCard(snap[s], kr.generatedAt) : "")).join("");
 
     const all = krHtml + usHtml;
     if (all) {
-      box.innerHTML = all + (usErr ? msg("해외 종목 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.") : "");
+      box.innerHTML = all;
     } else if (usErr) {
-      box.innerHTML = msg("해외 종목 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      box.innerHTML = msg("해외 종목 실시간 조회에 실패했습니다. 이 종목은 저장된 목록에도 없습니다. 잠시 후 다시 시도해 주세요.");
     } else if (/^\d{6}$/.test(text)) {
       box.innerHTML = msg(`종목코드 ${esc(text)}는 시가총액 상위 300개 목록에 없습니다. <a href="https://m.stock.naver.com/domestic/stock/${esc(text)}" target="_blank" rel="noopener">네이버 증권에서 보기</a>`);
     } else {

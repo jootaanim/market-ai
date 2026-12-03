@@ -374,6 +374,8 @@ window.MARKET_DATA = ${JSON.stringify(data, null, 2)};
 
 // 검색창용 한국 종목 목록 → web/stocks.js. 행: [종목코드, 종목명, 시장(0 코스피·1 코스닥), 현재가, 전일대비, 등락률, 시가총액(억원)]
 const STOCKS_FILE = new URL("../web/stocks.js", import.meta.url);
+// 검색창에서 자주 찾는 해외 종목 티커 (web/search.js의 한글 이름 목록과 같은 종목 + 대표 ETF)
+const US_SEARCH = "AAPL NVDA GOOGL MSFT AMZN META TSLA AVGO LLY BRK.B WMT JPM V AMD XOM JNJ MA ABBV COST PLTR PG HD ORCL BAC UNH NFLX INTC DIS KO PEP NKE SBUX MCD BA QCOM ADBE CRM UBER ABNB COIN MU TSM BABA CPNG IONQ HOOD RIVN PFE MRNA CSCO IBM GS MS CVX NVO ASML SMCI APP SPOT SHOP BLK SPY QQQ".split(" ");
 async function buildKrCatalog(nowMs) {
   const pages = [
     ["KOSPI", 0, 1], ["KOSPI", 0, 2], ["KOSDAQ", 1, 1],
@@ -395,7 +397,23 @@ async function buildKrCatalog(nowMs) {
     }
   }
   if (rows.length < 100) throw new Error(`종목이 ${rows.length}개뿐`);
-  const data = { generatedAt: kstIso(nowMs), tradedAt, rows };
+
+  // 자주 찾는 해외 종목 시세도 함께 저장 (브라우저에서 CNBC 실시간 조회가 안 될 때 검색창이 대신 보여 준다)
+  const us = {};
+  try {
+    const m = await fetchQuotes(US_SEARCH);
+    for (const [sym, q] of m) {
+      if (!isNum(num(q.last))) continue;
+      const e = q.ExtendedMktQuote;
+      us[sym] = {
+        symbol: sym, name: q.name, last: q.last, change: q.change, change_pct: q.change_pct,
+        open: q.open, high: q.high, low: q.low, mktcapView: q.mktcapView, currencyCode: q.currencyCode, last_time: q.last_time,
+        ...(e ? { ExtendedMktQuote: { type: e.type, last: e.last, change_pct: e.change_pct } } : {}),
+      };
+    }
+  } catch (e) { console.warn("해외 종목 시세 저장 실패:", e.message); }
+
+  const data = { generatedAt: kstIso(nowMs), tradedAt, rows, us };
   await writeFile(STOCKS_FILE, `// 검색창용 한국 종목 목록 (GitHub Actions 자동 생성)\nwindow.KR_STOCKS = ${JSON.stringify(data)};\n`, "utf8");
   console.log(`stocks.js 갱신: ${rows.length}개`);
 }
