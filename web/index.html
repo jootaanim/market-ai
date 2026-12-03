@@ -27,10 +27,8 @@
 <main>
   <div id="notice" class="notice" hidden></div>
   <div class="layout">
-    <!-- 왼쪽 시황 칸: 시황 카드(#groups는 갱신 때 다시 그려짐) + 맨 아래 주가 검색 -->
+    <!-- 왼쪽 시황 칸: 맨 위 주가 검색 + 시황 카드(#groups는 갱신 때 다시 그려짐) -->
     <div class="main-col">
-      <div id="groups" class="markets"></div>
-
       <section class="search" id="search">
         <header class="sec-head">
           <span class="en">Search</span>
@@ -49,6 +47,8 @@
         <p class="search-hint" id="search-hint">코스피·코스닥 상장 기업 전체(한글 이름·종목코드), 미국 나스닥·NYSE 상장 기업 전체(영문 이름·티커)를 검색할 수 있습니다. ETF·ETN은 제외합니다.</p>
         <div class="grid" id="search-results" aria-live="polite"></div>
       </section>
+
+      <div id="groups" class="markets"></div>
     </div>
 
     <aside class="news">

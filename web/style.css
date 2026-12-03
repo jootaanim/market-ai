@@ -167,7 +167,7 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
 }
 
 /* ── 주가 검색 ───────────────────────── */
-.search { margin-top: 16px; }
+.search { margin: 0 0 28px; }
 .search-form { display: flex; gap: 8px; margin: 14px 0 8px; }
 .search-form input { flex: 1; min-width: 0; height: 52px; padding: 0 16px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 2px; outline: none; -webkit-appearance: none; appearance: none; }
 .search-form input::placeholder { color: var(--faint); }
@@ -181,7 +181,7 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
 .card .tag { margin-left: 6px; font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--faint); white-space: nowrap; }
 
 @media (max-width: 599px) {
-  .search { margin-top: 8px; }
+  .search { margin: 0 0 20px; }
   .search-form { margin-top: 10px; }
   .search-form input { height: 46px; padding: 0 12px; }
   .search-form { gap: 6px; }
