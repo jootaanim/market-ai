@@ -367,6 +367,37 @@ window.MARKET_DATA = ${JSON.stringify(data, null, 2)};
 `;
   await writeFile(FILE, out, "utf8");
   console.log(`numbers.js 갱신: 시세 ${fresh}/${METRICS.length}, 뉴스 ${news.length}`);
+
+  // 검색창용 한국 종목 목록(코스피 상위 200 + 코스닥 상위 100). 실패하면 이전 stocks.js를 그대로 둔다.
+  try { await buildKrCatalog(nowMs); } catch (e) { console.warn("한국 종목 목록 갱신 실패(이전 목록 유지):", e.message); }
+}
+
+// 검색창용 한국 종목 목록 → web/stocks.js. 행: [종목코드, 종목명, 시장(0 코스피·1 코스닥), 현재가, 전일대비, 등락률, 시가총액(억원)]
+const STOCKS_FILE = new URL("../web/stocks.js", import.meta.url);
+async function buildKrCatalog(nowMs) {
+  const pages = [
+    ["KOSPI", 0, 1], ["KOSPI", 0, 2], ["KOSDAQ", 1, 1],
+  ];
+  const rows = [];
+  let tradedAt = "";
+  for (const [market, mk, page] of pages) {
+    const j = await fetchJson(`https://m.stock.naver.com/api/stocks/marketValue/${market}?page=${page}&pageSize=100`);
+    for (const s of j?.stocks || []) {
+      if (s.stockEndType !== "stock") continue; // ETF·ETN 등은 제외
+      const price = num(s.closePrice);
+      const cap = num(s.marketValue);
+      if (!isNum(price) || !isNum(cap)) continue;
+      const falling = s.compareToPreviousPrice?.name === "FALLING";
+      let change = Math.abs(num(s.compareToPreviousClosePrice) || 0);
+      if (falling) change = -change;
+      rows.push([s.itemCode, s.stockName, mk, price, change, num(s.fluctuationsRatio) ?? 0, cap]);
+      if (!tradedAt && s.localTradedAt) tradedAt = s.localTradedAt;
+    }
+  }
+  if (rows.length < 100) throw new Error(`종목이 ${rows.length}개뿐`);
+  const data = { generatedAt: kstIso(nowMs), tradedAt, rows };
+  await writeFile(STOCKS_FILE, `// 검색창용 한국 종목 목록 (GitHub Actions 자동 생성)\nwindow.KR_STOCKS = ${JSON.stringify(data)};\n`, "utf8");
+  console.log(`stocks.js 갱신: ${rows.length}개`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

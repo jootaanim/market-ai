@@ -12,6 +12,7 @@ on:
       - "web/index.html"
       - "web/style.css"
       - "web/app.js"
+      - "web/search.js"
       - "scripts/**"
       - ".github/workflows/update.yml"
 
@@ -48,6 +49,7 @@ jobs:
           git config user.name "market-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add web/numbers.js
+          [ -f web/stocks.js ] && git add web/stocks.js
           if git diff --cached --quiet; then
             echo "변경 없음"
           else

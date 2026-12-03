@@ -164,3 +164,38 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
   footer { padding-bottom: 40px; }
   footer p { padding-top: 14px; font-size: 10px; }
 }
+
+/* ── 주가 검색 ───────────────────────── */
+.search { margin-top: 16px; }
+.search-form { display: flex; gap: 8px; margin: 14px 0 8px; }
+.search-form input { flex: 1; min-width: 0; height: 52px; padding: 0 16px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 2px; outline: none; -webkit-appearance: none; appearance: none; }
+.search-form input::placeholder { color: var(--faint); }
+.search-form input:focus { border-color: var(--blue); }
+.search-form button { height: 52px; padding: 0 28px; font: inherit; font-size: 14px; font-weight: 700; color: var(--bg); background: var(--ink); border: 0; border-radius: 2px; cursor: pointer; }
+.search-form button:hover { background: var(--blue); }
+.search-hint { margin-bottom: 8px; font-size: 12px; color: var(--faint); }
+#search-results { margin-top: 8px; }
+.search-msg { grid-column: 1 / -1; padding: 20px 0; font-size: 14px; color: var(--sub); }
+.search-msg a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.card .tag { margin-left: 6px; font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--faint); white-space: nowrap; }
+
+@media (max-width: 599px) {
+  .search { margin-top: 8px; }
+  .search-form { margin-top: 10px; }
+  .search-form input { height: 46px; padding: 0 12px; }
+  .search-form button { height: 46px; padding: 0 18px; }
+  .search-hint { font-size: 11px; }
+  .search-msg { padding: 14px 0; font-size: 12px; }
+  #search-results { grid-template-columns: 1fr; gap: 0; }
+  #search-results .card { padding: 16px 0 20px; }
+  #search-results .card .name { font-size: 13px; }
+  #search-results .card .value { margin-top: 8px; font-size: 24px; }
+  #search-results .card .unit { margin-left: 4px; font-size: 11px; }
+  #search-results .chg { gap: 6px 8px; margin-top: 8px; font-size: 13px; }
+  #search-results .pct { padding: 3px 7px 2px; font-size: 12px; }
+  #search-results .ohlc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 10px; }
+  #search-results .ohlc div { display: block; }
+  #search-results .ohlc dt { font-size: 10px; }
+  #search-results .ohlc dd { font-size: 12px; }
+  #search-results .info { margin-top: 10px; font-size: 11px; line-height: 1.6; }
+}
