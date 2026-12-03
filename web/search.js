@@ -1,5 +1,6 @@
 // 주가 검색
-// - 한국 종목: stocks.js(코스피 상위 200 + 코스닥 상위 100, 수집 작업이 갱신)에서 이름·종목코드로 찾는다.
+// - 한국 종목: stocks.js(코스피·코스닥 전체 기업, 수집 작업이 갱신)에서 이름·종목코드로 찾는다.
+// - 미국 종목: us-symbols.js(나스닥·NYSE 전체 기업 이름·티커)로 찾고, 시세는 CNBC에서 조회한다.
 // - 미국·해외 종목: 티커(예: AAPL)나 아래 한글 이름 목록으로 CNBC 시세를 브라우저에서 바로 조회한다.
 (() => {
   const form = document.getElementById("search-form");
@@ -26,6 +27,17 @@
     s.onerror = () => res(null);
     document.head.appendChild(s);
   }));
+
+  // ── 미국 상장 기업 이름·티커 목록(영문 검색일 때만 불러온다) ──
+  let usListPromise;
+  const loadUsList = () => usListPromise || (usListPromise = new Promise((res) => {
+    const s = document.createElement("script");
+    s.src = "us-symbols.js?t=" + Date.now();
+    s.onload = () => res(window.US_SYMBOLS || null);
+    s.onerror = () => res(null);
+    document.head.appendChild(s);
+  }));
+  const EX = { Q: "나스닥", N: "NYSE", A: "NYSE American" };
 
   const ago = (iso) => {
     const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
@@ -168,10 +180,12 @@
     // 한국 종목
     const kr = await loadKr();
     if (my !== seq) return;
-    let krRows = [];
+    let krRows = [], krTotal = 0;
     if (kr?.rows) {
       const score = (r) => (r[0] === text || norm(r[1]) === q ? 0 : norm(r[1]).startsWith(q) || r[0].startsWith(text) ? 1 : norm(r[1]).includes(q) || r[0].includes(text) ? 2 : 9);
-      krRows = kr.rows.map((r) => [score(r), r]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || b[1][6] - a[1][6]).slice(0, 6).map(([, r]) => r);
+      const hits = kr.rows.map((r) => [score(r), r]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || b[1][6] - a[1][6]);
+      krTotal = hits.length;
+      krRows = hits.slice(0, 6).map(([, r]) => r);
       if (opts.only) krRows = opts.only.k === "kr" ? kr.rows.filter((r) => r[0] === opts.only.id).slice(0, 1) : [];
     }
 
@@ -179,7 +193,25 @@
     const symbols = [];
     for (const a of US_ALIAS) if ((norm(a.ko).includes(q) || norm(a.en).includes(q) || a.tk.toLowerCase() === text.toLowerCase()) && !symbols.includes(a.tk)) symbols.push(a.tk);
     if (/^[A-Za-z][A-Za-z0-9.\-]{0,9}$/.test(text) && !symbols.includes(text.toUpperCase())) symbols.unshift(text.toUpperCase());
-    let usSymbols = symbols.slice(0, 5);
+    // 미국 전체 상장 목록: 영문 이름·티커 일부로도 찾는다(시가총액 정보가 없어 이름이 짧은 순)
+    const names = new Map();
+    let usTotal = 0;
+    if (/[A-Za-z]/.test(text) && !opts.only) {
+      const us = await loadUsList();
+      if (my !== seq) return;
+      if (us?.rows) {
+        const hits = [];
+        for (const r of us.rows) {
+          const n = norm(r[1]), t = r[0].toLowerCase();
+          const s = t === text.toLowerCase() ? 0 : n.startsWith(q) ? 1 : t.startsWith(text.toLowerCase()) ? 2 : n.includes(q) ? 3 : 9;
+          if (s < 9) hits.push([s, r]);
+        }
+        hits.sort((a, b) => a[0] - b[0] || a[1][1].length - b[1][1].length);
+        usTotal = hits.length;
+        for (const [, r] of hits.slice(0, 6)) { names.set(r[0], r); if (!symbols.includes(r[0])) symbols.push(r[0]); }
+      }
+    }
+    let usSymbols = symbols.slice(0, 8);
     if (opts.only) usSymbols = opts.only.k === "us" ? [opts.only.id] : [];
 
     const krHtml = krRows.map((r) => krCard(r, kr)).join("");
@@ -193,17 +225,27 @@
     }
     const liveBy = new Map(live.map((x) => [String(x.symbol).toUpperCase(), x]));
     const snap = kr?.us || {};
-    const usHtml = usSymbols.map((s) => (liveBy.has(s) ? usCard(liveBy.get(s)) : snap[s] ? usCard(snap[s], kr.generatedAt) : "")).join("");
+    // 시세를 못 가져온 상장 종목은 이름·티커와 CNBC 링크만 보여 준다
+    const bare = (r) => `
+    <article class="card">
+      <h3 class="name">${esc(r[1])} <span class="tag">${EX[r[2]] || ""} · ${esc(r[0])}</span></h3>
+      <p class="value"><span class="missing">${MISSING}</span></p>
+      <div class="info"><p>지금은 시세를 불러오지 못했습니다.</p>
+      <p><a href="https://www.cnbc.com/quotes/${encodeURIComponent(r[0])}" target="_blank" rel="noopener">CNBC에서 보기</a></p></div>
+    </article>`;
+    const usHtml = usSymbols.map((s) => (liveBy.has(s) ? usCard(liveBy.get(s)) : snap[s] ? usCard(snap[s], kr?.generatedAt) : names.has(s) ? bare(names.get(s)) : "")).join("");
+    const more = (krTotal > krRows.length ? `한국 종목 ${krTotal}건 중 ${krRows.length}건` : "") + (usTotal > names.size ? `${krTotal > krRows.length ? ", " : ""}미국 종목 ${usTotal}건 중 ${names.size}건` : "");
+    const moreHtml = more ? msg(`${more}만 표시했습니다. 검색어를 더 길게 입력하면 좁혀집니다.`) : "";
 
     const all = krHtml + usHtml;
     if (all) {
-      box.innerHTML = all;
+      box.innerHTML = all + moreHtml;
       // 맨 위에 보이는 결과 기업을 "최근 검색"에 기록
       let first = krRows[0] ? { k: "kr", id: krRows[0][0], name: krRows[0][1] } : null;
-      const usFirst = usSymbols.find((s) => liveBy.has(s) || snap[s]);
+      const usFirst = usSymbols.find((s) => liveBy.has(s) || snap[s] || names.has(s));
       if (!first && usFirst) {
         const al = US_ALIAS.find((a) => a.tk === usFirst);
-        first = { k: "us", id: usFirst, name: al ? al.ko : (liveBy.get(usFirst) || snap[usFirst]).name || usFirst };
+        first = { k: "us", id: usFirst, name: al ? al.ko : (liveBy.get(usFirst) || snap[usFirst] || { name: names.get(usFirst)?.[1] }).name || usFirst };
       }
       if (first) {
         if (opts.now) remember(first);
@@ -212,9 +254,9 @@
     } else if (usErr) {
       box.innerHTML = msg("해외 종목 실시간 조회에 실패했습니다. 이 종목은 저장된 목록에도 없습니다. 잠시 후 다시 시도해 주세요.");
     } else if (/^\d{6}$/.test(text)) {
-      box.innerHTML = msg(`종목코드 ${esc(text)}는 시가총액 상위 약 260개 목록에 없습니다. <a href="https://m.stock.naver.com/domestic/stock/${esc(text)}" target="_blank" rel="noopener">네이버 증권에서 보기</a>`);
+      box.innerHTML = msg(`종목코드 ${esc(text)}는 코스피·코스닥 상장 기업 목록(ETF·ETN 제외)에 없습니다. <a href="https://m.stock.naver.com/domestic/stock/${esc(text)}" target="_blank" rel="noopener">네이버 증권에서 보기</a>`);
     } else {
-      box.innerHTML = msg(`"${esc(text)}"에 해당하는 종목을 찾지 못했습니다. 한국 종목은 시가총액 상위 약 260개만 검색되고, 해외 종목은 영문 티커(예: AAPL)로 입력해 주세요.`);
+      box.innerHTML = msg(`"${esc(text)}"에 해당하는 종목을 찾지 못했습니다. 한국(코스피·코스닥)은 한글 이름이나 6자리 종목코드로, 미국(나스닥·NYSE)은 영문 이름이나 티커로 검색해 주세요.`);
     }
   }
 

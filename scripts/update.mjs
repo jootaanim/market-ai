@@ -27,6 +27,7 @@ const METRICS = [
   { id: "kr3y", group: "채권금리", name: "한국 국고채 3년", unit: "%", kind: "rate", source: "naver-bond", code: "KR3YT=RR" },
   { id: "krcorp3y", group: "채권금리", name: "한국 회사채 3년 (AA-)", unit: "%", kind: "rate", source: "ecos", stat: "817Y002", item: "010300000" },
   { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
+  { id: "silver", group: "원자재", name: "은", unit: "달러/oz", sym: "@SI.1", kind: "market" },
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
   { id: "btc", group: "암호화폐", name: "비트코인", unit: "달러", sym: "BTC.CB=", kind: "market" },
   { id: "eth", group: "암호화폐", name: "이더리움", unit: "달러", sym: "ETH.CB=", kind: "market" },
@@ -370,6 +371,7 @@ window.MARKET_DATA = ${JSON.stringify(data, null, 2)};
 
   // 검색창용 한국 종목 목록(코스피 상위 200 + 코스닥 상위 100). 실패하면 이전 stocks.js를 그대로 둔다.
   try { await buildKrCatalog(nowMs); } catch (e) { console.warn("한국 종목 목록 갱신 실패(이전 목록 유지):", e.message); }
+  try { await buildUsSymbols(nowMs); } catch (e) { console.warn("미국 종목 이름 목록 갱신 실패(이전 목록 유지):", e.message); }
 }
 
 // 검색창용 한국 종목 목록 → web/stocks.js. 행: [종목코드, 종목명, 시장(0 코스피·1 코스닥), 현재가, 전일대비, 등락률, 시가총액(억원)]
@@ -377,26 +379,36 @@ const STOCKS_FILE = new URL("../web/stocks.js", import.meta.url);
 // 검색창에서 자주 찾는 해외 종목 티커 (web/search.js의 한글 이름 목록과 같은 종목 + 대표 ETF)
 const US_SEARCH = "AAPL NVDA GOOGL MSFT AMZN META TSLA AVGO LLY BRK.B WMT JPM V AMD XOM JNJ MA ABBV COST PLTR PG HD ORCL BAC UNH NFLX INTC DIS KO PEP NKE SBUX MCD BA QCOM ADBE CRM UBER ABNB COIN MU TSM BABA CPNG IONQ HOOD RIVN PFE MRNA CSCO IBM GS MS CVX NVO ASML SMCI APP SPOT SHOP BLK SPY QQQ".split(" ");
 async function buildKrCatalog(nowMs) {
-  const pages = [
-    ["KOSPI", 0, 1], ["KOSPI", 0, 2], ["KOSDAQ", 1, 1],
-  ];
+  // 코스피·코스닥 전체: 네이버 시가총액 순위 목록을 100개씩 끝까지 받는다(ETF·ETN은 제외하고 기업만).
   const rows = [];
   let tradedAt = "";
-  for (const [market, mk, page] of pages) {
-    const j = await fetchJson(`https://m.stock.naver.com/api/stocks/marketValue/${market}?page=${page}&pageSize=100`);
-    for (const s of j?.stocks || []) {
-      if (s.stockEndType !== "stock") continue; // ETF·ETN 등은 제외
-      const price = num(s.closePrice);
-      const cap = num(s.marketValue);
-      if (!isNum(price) || !isNum(cap)) continue;
-      const falling = s.compareToPreviousPrice?.name === "FALLING";
-      let change = Math.abs(num(s.compareToPreviousClosePrice) || 0);
-      if (falling) change = -change;
-      rows.push([s.itemCode, s.stockName, mk, price, change, num(s.fluctuationsRatio) ?? 0, cap]);
-      if (!tradedAt && s.localTradedAt) tradedAt = s.localTradedAt;
+  let failedPages = 0;
+  const page = (market, p) => fetchJson(`https://m.stock.naver.com/api/stocks/marketValue/${market}?page=${p}&pageSize=100`).catch(() => { failedPages++; return null; });
+  for (const [market, mk] of [["KOSPI", 0], ["KOSDAQ", 1]]) {
+    const first = await page(market, 1);
+    const lastPage = Math.min(40, Math.ceil((first?.totalCount || 0) / 100)); // 안전 상한 40페이지
+    const lists = [first];
+    for (let p = 2; p <= lastPage; p += 4) {
+      const batch = [];
+      for (let q = p; q < p + 4 && q <= lastPage; q++) batch.push(page(market, q));
+      lists.push(...(await Promise.all(batch)));
+    }
+    for (const j of lists) {
+      for (const s of j?.stocks || []) {
+        if (s.stockEndType !== "stock") continue; // ETF·ETN 등은 제외
+        const price = num(s.closePrice);
+        const cap = num(s.marketValue);
+        if (!isNum(price) || !isNum(cap)) continue;
+        const falling = s.compareToPreviousPrice?.name === "FALLING";
+        let change = Math.abs(num(s.compareToPreviousClosePrice) || 0);
+        if (falling) change = -change;
+        rows.push([s.itemCode, s.stockName, mk, price, change, num(s.fluctuationsRatio) ?? 0, cap]);
+        if (!tradedAt && s.localTradedAt) tradedAt = s.localTradedAt;
+      }
     }
   }
-  if (rows.length < 100) throw new Error(`종목이 ${rows.length}개뿐`);
+  rows.sort((a, b) => b[6] - a[6]); // 시가총액 큰 순
+  if (rows.length < 1500 || failedPages > 3) throw new Error(`종목 ${rows.length}개, 실패한 페이지 ${failedPages}개 — 목록이 불완전해 갱신하지 않음`);
 
   // 자주 찾는 해외 종목 시세도 함께 저장 (브라우저에서 CNBC 실시간 조회가 안 될 때 검색창이 대신 보여 준다)
   const us = {};
@@ -415,7 +427,51 @@ async function buildKrCatalog(nowMs) {
 
   const data = { generatedAt: kstIso(nowMs), tradedAt, rows, us };
   await writeFile(STOCKS_FILE, `// 검색창용 한국 종목 목록 (GitHub Actions 자동 생성)\nwindow.KR_STOCKS = ${JSON.stringify(data)};\n`, "utf8");
-  console.log(`stocks.js 갱신: ${rows.length}개`);
+  console.log(`stocks.js 갱신: ${rows.length}개 (실패한 페이지 ${failedPages}개)`);
+}
+
+// 미국 상장 기업 이름·티커 목록 → web/us-symbols.js. 나스닥·NYSE·NYSE American 보통주만(ETF·워런트·우선주·테스트 종목 제외).
+// 행: [티커, 이름, 거래소(Q 나스닥·N NYSE·A NYSE American)]. 거의 바뀌지 않아 7일마다만 새로 받는다.
+const US_SYMBOLS_FILE = new URL("../web/us-symbols.js", import.meta.url);
+async function buildUsSymbols(nowMs) {
+  try {
+    const old = await readFile(US_SYMBOLS_FILE, "utf8");
+    const m = old.match(/"generatedAt":"([^"]+)"/);
+    if (m && nowMs - Date.parse(m[1]) < 7 * 86400000) return;
+  } catch { /* 파일이 아직 없으면 새로 만든다 */ }
+
+  const [nas, oth] = await Promise.all([
+    fetchText("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt"),
+    fetchText("https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt"),
+  ]);
+  const clean = (name) => name.split(" - ")[0]
+    .replace(/\s+(Class [A-Z]) (Common Stock|Ordinary Shares?|Common Shares?).*$/i, " $1")
+    .replace(/\s+(Common Stock|Ordinary Shares?|Common Shares?|Capital Stock|American Depositary Shares?|Depositary Shares?).*$/i, "")
+    .replace(/,?\s*$/, "").trim();
+  const BAD_NAME = /\b(warrants?|rights?|units?|preferred|notes?|debentures?|subordinated|depositary shares?.*representing.*preferred)\b|%/i;
+  const BAD_SYM = /[$^~]/;
+  const seen = new Set();
+  const rows = [];
+  const add = (sym, rawName, ex) => {
+    if (!sym || BAD_SYM.test(sym) || !/^[A-Z][A-Z0-9.\-]{0,5}$/.test(sym) || seen.has(sym) || BAD_NAME.test(rawName)) return;
+    const name = clean(rawName);
+    if (!name) return;
+    seen.add(sym);
+    rows.push([sym, name, ex]);
+  };
+  for (const line of nas.split(/\r?\n/).slice(1)) {
+    const f = line.split("|");
+    if (f.length < 7 || f[3] !== "N" || f[6] !== "N") continue; // 테스트 종목·ETF 제외
+    add(f[0], f[1], "Q");
+  }
+  for (const line of oth.split(/\r?\n/).slice(1)) {
+    const f = line.split("|");
+    if (f.length < 7 || f[4] !== "N" || f[6] !== "N" || (f[2] !== "N" && f[2] !== "A")) continue; // ETF·테스트 제외, NYSE·NYSE American만
+    add(f[0], f[1], f[2]);
+  }
+  if (rows.length < 3000) throw new Error(`미국 종목이 ${rows.length}개뿐 — 갱신하지 않음`);
+  await writeFile(US_SYMBOLS_FILE, `// 검색창용 미국 상장 기업 이름·티커 목록 (nasdaqtrader.com 공개 목록, 7일마다 자동 갱신)\nwindow.US_SYMBOLS = ${JSON.stringify({ generatedAt: kstIso(nowMs), rows })};\n`, "utf8");
+  console.log(`us-symbols.js 갱신: ${rows.length}개`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
