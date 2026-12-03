@@ -124,10 +124,43 @@
     return symbols.map((s) => by.get(s)).filter(Boolean);
   }
 
+  // ── 최근 검색한 기업 (이 컴퓨터의 브라우저에만 저장: localStorage, 서버로 보내지 않음) ──
+  const RKEY = "market-recent-v1";
+  const MAX_RECENT = 10;
+  const recentList = document.getElementById("recent-list");
+  const recentEmpty = document.getElementById("recent-empty");
+  const recentClear = document.getElementById("recent-clear");
+  const readRecent = () => {
+    try {
+      const a = JSON.parse(localStorage.getItem(RKEY) || "[]");
+      return Array.isArray(a) ? a.filter((x) => x && x.k && x.id && x.name).slice(0, MAX_RECENT) : [];
+    } catch { return []; }
+  };
+  const writeRecent = (a) => { try { localStorage.setItem(RKEY, JSON.stringify(a)); } catch { /* 저장 불가(사생활 보호 모드 등)면 이번 방문 동안만 기억 */ } };
+  let recent = readRecent();
+
+  function renderRecent() {
+    if (!recentList) return;
+    recentList.innerHTML = recent.map((r, i) => `<button type="button" class="chip" data-i="${i}" title="${esc(r.k === "kr" ? "코스피·코스닥 " : "")}${esc(r.id)}">${esc(r.name)}</button>`).join("");
+    if (recentEmpty) recentEmpty.hidden = recent.length > 0;
+    if (recentClear) recentClear.hidden = recent.length === 0;
+  }
+  function remember(e) {
+    if (!e) return;
+    recent = [e, ...recent.filter((x) => !(x.k === e.k && x.id === e.id))].slice(0, MAX_RECENT);
+    writeRecent(recent);
+    renderRecent();
+  }
+  renderRecent();
+
   // ── 검색 ──
   let seq = 0;
-  async function run(raw) {
+  let recTimer;
+  // opts.only: 최근 검색 칩을 눌렀을 때 그 종목 하나만 정확히 보여 주기 위한 {k, id}
+  // opts.now : true면 맨 위 결과 기업을 바로 기록(Enter·버튼·칩), 아니면 같은 검색어로 1.5초 머물 때 기록
+  async function run(raw, opts = {}) {
     const my = ++seq;
+    clearTimeout(recTimer);
     const text = raw.trim();
     if (!text) { box.innerHTML = ""; return; }
     const q = norm(text);
@@ -139,13 +172,15 @@
     if (kr?.rows) {
       const score = (r) => (r[0] === text || norm(r[1]) === q ? 0 : norm(r[1]).startsWith(q) || r[0].startsWith(text) ? 1 : norm(r[1]).includes(q) || r[0].includes(text) ? 2 : 9);
       krRows = kr.rows.map((r) => [score(r), r]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || b[1][6] - a[1][6]).slice(0, 6).map(([, r]) => r);
+      if (opts.only) krRows = opts.only.k === "kr" ? kr.rows.filter((r) => r[0] === opts.only.id).slice(0, 1) : [];
     }
 
     // 해외 종목: 한글·영문 이름 목록 + 티커로 보이는 입력
     const symbols = [];
     for (const a of US_ALIAS) if ((norm(a.ko).includes(q) || norm(a.en).includes(q) || a.tk.toLowerCase() === text.toLowerCase()) && !symbols.includes(a.tk)) symbols.push(a.tk);
     if (/^[A-Za-z][A-Za-z0-9.\-]{0,9}$/.test(text) && !symbols.includes(text.toUpperCase())) symbols.unshift(text.toUpperCase());
-    const usSymbols = symbols.slice(0, 5);
+    let usSymbols = symbols.slice(0, 5);
+    if (opts.only) usSymbols = opts.only.k === "us" ? [opts.only.id] : [];
 
     const krHtml = krRows.map((r) => krCard(r, kr)).join("");
     box.innerHTML = krHtml + (usSymbols.length ? msg("해외 종목 조회 중…") : "");
@@ -163,17 +198,39 @@
     const all = krHtml + usHtml;
     if (all) {
       box.innerHTML = all;
+      // 맨 위에 보이는 결과 기업을 "최근 검색"에 기록
+      let first = krRows[0] ? { k: "kr", id: krRows[0][0], name: krRows[0][1] } : null;
+      const usFirst = usSymbols.find((s) => liveBy.has(s) || snap[s]);
+      if (!first && usFirst) {
+        const al = US_ALIAS.find((a) => a.tk === usFirst);
+        first = { k: "us", id: usFirst, name: al ? al.ko : (liveBy.get(usFirst) || snap[usFirst]).name || usFirst };
+      }
+      if (first) {
+        if (opts.now) remember(first);
+        else recTimer = setTimeout(() => remember(first), 1500);
+      }
     } else if (usErr) {
       box.innerHTML = msg("해외 종목 실시간 조회에 실패했습니다. 이 종목은 저장된 목록에도 없습니다. 잠시 후 다시 시도해 주세요.");
     } else if (/^\d{6}$/.test(text)) {
-      box.innerHTML = msg(`종목코드 ${esc(text)}는 시가총액 상위 300개 목록에 없습니다. <a href="https://m.stock.naver.com/domestic/stock/${esc(text)}" target="_blank" rel="noopener">네이버 증권에서 보기</a>`);
+      box.innerHTML = msg(`종목코드 ${esc(text)}는 시가총액 상위 약 260개 목록에 없습니다. <a href="https://m.stock.naver.com/domestic/stock/${esc(text)}" target="_blank" rel="noopener">네이버 증권에서 보기</a>`);
     } else {
-      box.innerHTML = msg(`"${esc(text)}"에 해당하는 종목을 찾지 못했습니다. 한국 종목은 시가총액 상위 300개만 검색되고, 해외 종목은 영문 티커(예: AAPL)로 입력해 주세요.`);
+      box.innerHTML = msg(`"${esc(text)}"에 해당하는 종목을 찾지 못했습니다. 한국 종목은 시가총액 상위 약 260개만 검색되고, 해외 종목은 영문 티커(예: AAPL)로 입력해 주세요.`);
     }
   }
 
   let timer;
   input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => run(input.value), 350); });
   input.addEventListener("focus", () => loadKr(), { once: true });
-  form.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(timer); run(input.value); });
+  form.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(timer); run(input.value, { now: true }); });
+
+  // 최근 검색 칩을 누르면 그 기업을 다시 조회
+  if (recentList) recentList.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    const r = b && recent[Number(b.dataset.i)];
+    if (!r) return;
+    clearTimeout(timer);
+    input.value = r.name;
+    run(r.id, { now: true, only: r });
+  });
+  if (recentClear) recentClear.addEventListener("click", () => { recent = []; writeRecent(recent); renderRecent(); });
 })();

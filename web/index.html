@@ -40,6 +40,12 @@
           <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="종목명 또는 티커 (예: 삼성전자, 엔비디아, AAPL)" aria-label="종목 검색">
           <button type="submit">검색</button>
         </form>
+        <div class="recent" aria-label="최근 검색한 기업">
+          <span class="recent-label">최근 검색</span>
+          <div class="recent-list" id="recent-list"></div>
+          <span class="recent-empty" id="recent-empty">이 컴퓨터(브라우저)에서 검색한 기업이 최근 10개까지 여기에 표시됩니다.</span>
+          <button type="button" class="recent-clear" id="recent-clear" hidden>전체 삭제</button>
+        </div>
         <p class="search-hint" id="search-hint">한국 종목은 코스피·코스닥 시가총액 상위 약 260개에서, 미국·해외 종목은 티커나 한글 이름으로 CNBC에서 조회합니다.</p>
         <div class="grid" id="search-results" aria-live="polite"></div>
       </section>
