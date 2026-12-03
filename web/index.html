@@ -27,7 +27,23 @@
 <main>
   <div id="notice" class="notice" hidden></div>
   <div class="layout">
-    <div id="groups" class="markets"></div>
+    <!-- 왼쪽 시황 칸: 시황 카드(#groups는 갱신 때 다시 그려짐) + 맨 아래 주가 검색 -->
+    <div class="main-col">
+      <div id="groups" class="markets"></div>
+
+      <section class="search" id="search">
+        <header class="sec-head">
+          <span class="en">Search</span>
+          <h2>주가 검색</h2>
+        </header>
+        <form class="search-form" id="search-form" role="search" autocomplete="off">
+          <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="종목명 또는 티커 (예: 삼성전자, 엔비디아, AAPL)" aria-label="종목 검색">
+          <button type="submit">검색</button>
+        </form>
+        <p class="search-hint" id="search-hint">한국 종목은 코스피·코스닥 시가총액 상위 약 260개에서, 미국·해외 종목은 티커나 한글 이름으로 CNBC에서 조회합니다.</p>
+        <div class="grid" id="search-results" aria-live="polite"></div>
+      </section>
+    </div>
 
     <aside class="news">
       <header class="sec-head">
@@ -38,19 +54,6 @@
       <ul id="news"></ul>
     </aside>
   </div>
-
-  <section class="search" id="search">
-    <header class="sec-head">
-      <span class="en">Search</span>
-      <h2>주가 검색</h2>
-    </header>
-    <form class="search-form" id="search-form" role="search" autocomplete="off">
-      <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="종목명 또는 티커 (예: 삼성전자, 엔비디아, AAPL)" aria-label="종목 검색">
-      <button type="submit">검색</button>
-    </form>
-    <p class="search-hint" id="search-hint">한국 종목은 코스피·코스닥 시가총액 상위 약 260개에서, 미국·해외 종목은 티커나 한글 이름으로 CNBC에서 조회합니다.</p>
-    <div class="grid" id="search-results" aria-live="polite"></div>
-  </section>
 </main>
 
 <footer>
