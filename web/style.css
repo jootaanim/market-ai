@@ -248,3 +248,33 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
   .stocks .card, #search-results .card, #recent-cards .card { padding: 12px 12px 14px; border-radius: 4px; }
   .rc-del { top: 8px; right: 8px; }
 }
+
+/* 시황 지표도 카드 모양. 섹터마다 채도를 낮춘 다른 톤(쿨그레이·샌드·세이지·클레이·라벤더) */
+.group { --tint: var(--soft); }
+.group[data-g="주식"] { --tint: #edf0f4; }
+.group[data-g="환율"] { --tint: #f3efe8; }
+.group[data-g="채권금리"] { --tint: #ecf0ed; }
+.group[data-g="원자재"] { --tint: #f4ede8; }
+.group[data-g="암호화폐"] { --tint: #efedf3; }
+.group[data-g="미국 시총 TOP 10"] { --tint: #e9eef2; }
+.group[data-g="한국 시총 TOP 10"] { --tint: #f1eded; }
+@media (prefers-color-scheme: dark) {
+  .group[data-g="주식"] { --tint: #1b1e23; }
+  .group[data-g="환율"] { --tint: #211f1b; }
+  .group[data-g="채권금리"] { --tint: #1b201d; }
+  .group[data-g="원자재"] { --tint: #221e1b; }
+  .group[data-g="암호화폐"] { --tint: #1e1c23; }
+  .group[data-g="미국 시총 TOP 10"] { --tint: #181d22; }
+  .group[data-g="한국 시총 TOP 10"] { --tint: #211c1c; }
+}
+.group .grid { gap: 12px; }
+.group .card {
+  padding: 20px 20px 22px; background: var(--tint); border: 1px solid transparent; border-radius: 6px;
+  transition: border-color .15s ease;
+}
+.group .card:hover { border-color: var(--ink); }
+.group .card .name { color: var(--text); font-weight: 700; }
+@media (max-width: 599px) {
+  .group .grid { gap: 8px; }
+  .group .card { padding: 12px 12px 14px; border-radius: 4px; }
+}
