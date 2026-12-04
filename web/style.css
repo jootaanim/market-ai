@@ -251,21 +251,21 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
 
 /* 시황 지표도 카드 모양. 섹터마다 채도를 낮춘 다른 톤(쿨그레이·샌드·세이지·클레이·라벤더) */
 .group { --tint: var(--soft); }
-.group[data-g="주식"] { --tint: #edf0f4; }
-.group[data-g="환율"] { --tint: #f3efe8; }
-.group[data-g="채권금리"] { --tint: #ecf0ed; }
-.group[data-g="원자재"] { --tint: #f4ede8; }
-.group[data-g="암호화폐"] { --tint: #efedf3; }
-.group[data-g="미국 시총 TOP 10"] { --tint: #e9eef2; }
-.group[data-g="한국 시총 TOP 10"] { --tint: #f1eded; }
+.group[data-g="주식"] { --tint: #e3e9f2; }
+.group[data-g="환율"] { --tint: #f1e8d8; }
+.group[data-g="채권금리"] { --tint: #e1eae3; }
+.group[data-g="원자재"] { --tint: #f2e3d9; }
+.group[data-g="암호화폐"] { --tint: #e7e3f0; }
+.group[data-g="미국 시총 TOP 10"] { --tint: #dae5ef; }
+.group[data-g="한국 시총 TOP 10"] { --tint: #f0e1e1; }
 @media (prefers-color-scheme: dark) {
-  .group[data-g="주식"] { --tint: #1b1e23; }
-  .group[data-g="환율"] { --tint: #211f1b; }
-  .group[data-g="채권금리"] { --tint: #1b201d; }
-  .group[data-g="원자재"] { --tint: #221e1b; }
-  .group[data-g="암호화폐"] { --tint: #1e1c23; }
-  .group[data-g="미국 시총 TOP 10"] { --tint: #181d22; }
-  .group[data-g="한국 시총 TOP 10"] { --tint: #211c1c; }
+  .group[data-g="주식"] { --tint: #1a2029; }
+  .group[data-g="환율"] { --tint: #262219; }
+  .group[data-g="채권금리"] { --tint: #192219; }
+  .group[data-g="원자재"] { --tint: #281f19; }
+  .group[data-g="암호화폐"] { --tint: #221e2b; }
+  .group[data-g="미국 시총 TOP 10"] { --tint: #151f29; }
+  .group[data-g="한국 시총 TOP 10"] { --tint: #271c1c; }
 }
 .group .grid { gap: 12px; }
 .group .card {
