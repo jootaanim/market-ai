@@ -233,3 +233,18 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
 .rc-card .name { padding-right: 32px; }
 @media (max-width: 599px) { .rc-del { top: 6px; width: 30px; height: 30px; font-size: 20px; color: var(--sub); border-color: var(--sub); } .rc-del::after { content: ""; position: absolute; inset: -8px; } .rc-card .name { padding-right: 34px; } }
 @media (hover: none) { .rc-del { color: var(--sub); border-color: var(--sub); } .rc-del:hover { color: var(--sub); background: none; border-color: var(--sub); } .rc-del:active { color: var(--bg); background: var(--ink); } }
+
+/* 종목(주가) 카드: 종목마다 따로 떨어진 카드 모양. 29CM처럼 연한 회색 면 + 가는 테두리, 호버 시 검정 테두리 */
+.stocks .grid, #search-results, #recent-cards { gap: 12px; }
+.stocks .card, #search-results .card, #recent-cards .card {
+  padding: 20px 20px 22px; background: var(--soft); border: 1px solid transparent; border-radius: 6px;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.stocks .card:hover, #search-results .card:hover, #recent-cards .card:hover { border-color: var(--ink); }
+.stocks .card .name, #search-results .card .name, #recent-cards .card .name { color: var(--text); font-weight: 700; }
+.rc-del { top: 16px; right: 14px; background: var(--bg); }
+@media (max-width: 599px) {
+  .stocks .grid, #search-results, #recent-cards { gap: 8px; }
+  .stocks .card, #search-results .card, #recent-cards .card { padding: 12px 12px 14px; border-radius: 4px; }
+  .rc-del { top: 8px; right: 8px; }
+}

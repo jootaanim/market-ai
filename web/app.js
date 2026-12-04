@@ -68,7 +68,7 @@ function render(data) {
     by[m.group].push(m);
   });
   document.getElementById("groups").innerHTML = order.map((g) => `
-    <section class="group">
+    <section class="group${g.includes("시총") ? " stocks" : ""}">
       <header class="sec-head">
         <span class="en">${esc(GROUP_EN[g] || "")}</span>
         <h2>${esc(g)}</h2>
