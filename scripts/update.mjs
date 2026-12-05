@@ -26,6 +26,7 @@ const METRICS = [
   { id: "us10y", group: "채권금리", name: "미국 국채 10년", unit: "%", sym: "US10Y", kind: "rate" },
   { id: "kr3y", group: "채권금리", name: "한국 국고채 3년", unit: "%", kind: "rate", source: "naver-bond", code: "KR3YT=RR" },
   { id: "krcorp3y", group: "채권금리", name: "한국 회사채 3년 (AA-)", unit: "%", kind: "rate", source: "ecos", stat: "817Y002", item: "010300000" },
+  { id: "bokrate", group: "채권금리", name: "한국은행 기준금리", unit: "%", kind: "rate", source: "ecos", stat: "722Y001", item: "0101000", note: "금융통화위원회 결정 시에만 변경 · 시가·고가·저가 없음" },
   { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
   { id: "silver", group: "원자재", name: "은", unit: "달러/oz", sym: "@SI.1", kind: "market" },
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
@@ -133,7 +134,7 @@ async function fetchEcos(def, nowMs) {
     changePct: MISSING, open: MISSING, high: MISSING, low: MISSING,
     asOf: `${last.time.slice(0, 4)}-${last.time.slice(4, 6)}-${last.time.slice(6, 8)} 일별 금리 (한국은행)`,
     source: src, ohlcSource: src, collectedAt: kstIso(nowMs),
-    note: "일별 확정 금리 · 시가·고가·저가 없음",
+    note: def.note || "일별 확정 금리 · 시가·고가·저가 없음",
   };
 }
 
