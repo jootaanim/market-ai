@@ -153,6 +153,31 @@ async function fetchBinance(def, nowMs) {
   };
 }
 
+// 한국은행 기준금리: 현재 금리와 직전 두 번의 변경 이력(금리·변경 년월). ECOS 월별 자료를 10개월씩 거슬러 올라가며 찾는다.
+async function fetchBokHistory(def, nowMs) {
+  const key = process.env.ECOS_KEY || "sample";
+  const kst = kstDate(nowMs);
+  let y = Number(kst.slice(0, 4)), mo = Number(kst.slice(5, 7));
+  const ym = (yy, mm) => `${yy}${String(mm).padStart(2, "0")}`;
+  const shift = (yy, mm, d) => { const t = yy * 12 + (mm - 1) + d; return [Math.floor(t / 12), (t % 12) + 1]; };
+  const byMonth = new Map();
+  const changes = () => {
+    const s = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const out = [];
+    for (let i = 1; i < s.length; i++) if (s[i][1] !== s[i - 1][1]) out.push({ value: s[i][1], ym: `${s[i][0].slice(0, 4)}-${s[i][0].slice(4)}` });
+    return out;
+  };
+  for (let k = 0; k < 12 && changes().length < 3; k++) {
+    const [ey, em] = shift(y, mo, -10 * k);
+    const [sy, sm] = shift(ey, em, -9);
+    const j = await fetchJson(`https://ecos.bok.or.kr/api/StatisticSearch/${key}/json/kr/1/10/${def.stat}/M/${ym(sy, sm)}/${ym(ey, em)}/${def.item}`);
+    for (const r of j?.StatisticSearch?.row || []) { const v = num(r.DATA_VALUE); if (isNum(v)) byMonth.set(String(r.TIME), v); }
+  }
+  const ch = changes();
+  if (ch.length < 3) throw new Error(`변경 이력 ${ch.length}건뿐`);
+  return ch.slice(-3).reverse(); // 최신순: 현재 금리 → 직전 → 그 전
+}
+
 async function fetchQuotes(symList = METRICS.filter((m) => m.sym).map((m) => m.sym)) {
   const symbols = symList.join("|");
   const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(symbols)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
@@ -259,7 +284,12 @@ async function main() {
         continue;
       }
       if (def.source === "ecos") {
-        metrics.push(await fetchEcos(def, nowMs));
+        const em = await fetchEcos(def, nowMs);
+        if (def.id === "bokrate") {
+          try { em.history = await fetchBokHistory(def, nowMs); }
+          catch (e) { console.warn("기준금리 변경 이력 실패:", e.message); em.history = prev.metrics?.find((m) => m.id === def.id)?.history; if (!em.history) delete em.history; }
+        }
+        metrics.push(em);
         fresh++;
         console.log(`OK ${def.id} (ecos)`);
         continue;

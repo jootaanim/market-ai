@@ -278,3 +278,12 @@ footer p { padding-top: 20px; border-top: 1px solid var(--line); font-size: 11px
   .group .grid { gap: 8px; }
   .group .card { padding: 12px 12px 14px; border-radius: 4px; }
 }
+
+/* 기준금리 변경 이력 */
+.hist { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid rgba(0,0,0,.08); }
+.hist li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(0,0,0,.06); font-size: 12px; }
+.hist li:first-child .h-rate { font-weight: 700; color: var(--ink); }
+.hist .h-rate { font-variant-numeric: tabular-nums; color: var(--text); }
+.hist .h-ym { color: var(--sub); white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .hist, .hist li { border-color: rgba(255,255,255,.1); } }
+@media (max-width: 599px) { .hist li { font-size: 10.5px; padding: 5px 0; } }

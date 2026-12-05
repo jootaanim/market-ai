@@ -44,6 +44,11 @@ function ohlcHtml(m) {
     `<div><dt>${k}</dt><dd>${isNum(v) ? fmt(v, dp(m)) : missing()}</dd></div>`).join("")}</dl>`;
 }
 
+// 기준금리처럼 "언제 얼마로 바뀌었나"를 보여 주는 변경 이력(최신순)
+function histHtml(m) {
+  return `<ul class="hist">${m.history.map((h, i) => `<li><span class="h-rate">${fmt(h.value, 2)}%</span><span class="h-ym">${esc(h.ym.replace("-", "년 "))}월 변경${i === 0 ? " (현재)" : ""}</span></li>`).join("")}</ul>`;
+}
+
 function cardHtml(m) {
   const has = isNum(m.value);
   return `
@@ -51,7 +56,7 @@ function cardHtml(m) {
     <h3 class="name">${esc(m.name)}</h3>
     <p class="value">${has ? `${fmt(m.value, dp(m))}<span class="unit">${esc(m.unit)}</span>` : missing()}</p>
     <div class="chg">${changeHtml(m)}</div>
-    ${ohlcHtml(m)}
+    ${m.history ? histHtml(m) : ohlcHtml(m)}
     <div class="info">
       ${m.marketCap ? `<p>시가총액 ${esc(m.marketCap)}</p>` : ""}
       <p>기준 ${esc(m.asOf)}</p>
