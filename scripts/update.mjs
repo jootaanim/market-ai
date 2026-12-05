@@ -27,6 +27,7 @@ const METRICS = [
   { id: "kr3y", group: "채권금리", name: "한국 국고채 3년", unit: "%", kind: "rate", source: "naver-bond", code: "KR3YT=RR" },
   { id: "krcorp3y", group: "채권금리", name: "한국 회사채 3년 (AA-)", unit: "%", kind: "rate", source: "ecos", stat: "817Y002", item: "010300000" },
   { id: "bokrate", group: "채권금리", name: "한국은행 기준금리", unit: "%", kind: "rate", source: "ecos", stat: "722Y001", item: "0101000", note: "금융통화위원회 결정 시에만 변경 · 시가·고가·저가 없음" },
+  { id: "usrate", group: "채권금리", name: "미국 기준금리 (연준)", unit: "%", kind: "rate", source: "ecos-policy", stat: "902Y006", item: "US", note: "연준(FOMC) 결정 시에만 변경 · 월별 자료 · 시가·고가·저가 없음" },
   { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
   { id: "silver", group: "원자재", name: "은", unit: "달러/oz", sym: "@SI.1", kind: "market" },
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
@@ -175,7 +176,26 @@ async function fetchBokHistory(def, nowMs) {
   }
   const ch = changes();
   if (ch.length < 3) throw new Error(`변경 이력 ${ch.length}건뿐`);
-  return ch.slice(-3).reverse(); // 최신순: 현재 금리 → 직전 → 그 전
+  const months = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const [lt, lv] = months.at(-1);
+  const history = ch.slice(-3).reverse(); // 최신순: 현재 금리 → 직전 → 그 전
+  history.latest = { time: lt, v: lv, prev: months.at(-2)?.[1] };
+  return history;
+}
+
+// 월별 정책금리(예: 미국 연준 기준금리, ECOS 국제 주요국 정책금리). 한국은행 기준금리와 같은 양식으로 변경 이력을 붙인다.
+async function fetchPolicyRate(def, nowMs) {
+  const history = await fetchBokHistory(def, nowMs);
+  const { time, v, prev } = history.latest;
+  const src = { name: "한국은행 ECOS (국제 주요국 정책금리)", url: "https://ecos.bok.or.kr/" };
+  return {
+    id: def.id, group: def.group, name: def.name, unit: def.unit,
+    value: round(v, 3), change: isNum(prev) ? round(v - prev, 3) : MISSING,
+    changePct: MISSING, open: MISSING, high: MISSING, low: MISSING,
+    asOf: `${time.slice(0, 4)}-${time.slice(4)} 월별 정책금리 (한국은행 ECOS)`,
+    source: src, ohlcSource: src, collectedAt: kstIso(nowMs),
+    note: def.note, history: [...history],
+  };
 }
 
 async function fetchQuotes(symList = METRICS.filter((m) => m.sym).map((m) => m.sym)) {
@@ -281,6 +301,11 @@ async function main() {
           asOf: MISSING, source: { name: MISSING, url: "" }, ohlcSource: { name: MISSING, url: "" },
           collectedAt: kstIso(nowMs), note: "자동 수집 출처 준비 중",
         });
+        continue;
+      }
+      if (def.source === "ecos-policy") {
+        try { metrics.push(await fetchPolicyRate(def, nowMs)); fresh++; console.log(`OK ${def.id} (ecos-policy)`); }
+        catch (e) { console.warn(`FAIL ${def.id}: ${e.message}`); const old = prev.metrics?.find((m) => m.id === def.id); metrics.push(old || { id: def.id, group: def.group, name: def.name, unit: def.unit, value: MISSING, change: MISSING, changePct: MISSING, open: MISSING, high: MISSING, low: MISSING, asOf: MISSING, source: { name: MISSING, url: "" }, ohlcSource: { name: MISSING, url: "" }, collectedAt: kstIso(nowMs), note: "시세를 가져오지 못함" }); }
         continue;
       }
       if (def.source === "ecos") {

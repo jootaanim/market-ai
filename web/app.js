@@ -46,7 +46,7 @@ function ohlcHtml(m) {
 
 // 기준금리처럼 "언제 얼마로 바뀌었나"를 보여 주는 변경 이력(최신순)
 function histHtml(m) {
-  return `<ul class="hist">${m.history.map((h, i) => `<li><span class="h-rate">${fmt(h.value, 2)}%</span><span class="h-ym">${esc(h.ym.replace("-", "년 "))}월 변경${i === 0 ? " (현재)" : ""}</span></li>`).join("")}</ul>`;
+  return `<ul class="hist">${m.history.map((h, i) => `<li><span class="h-rate">${fmt(h.value, Number.isInteger(Math.round(h.value * 1000) / 10) ? 2 : 3)}%</span><span class="h-ym">${esc(h.ym.replace("-", "년 "))}월 변경${i === 0 ? " (현재)" : ""}</span></li>`).join("")}</ul>`;
 }
 
 function cardHtml(m) {
