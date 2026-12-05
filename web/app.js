@@ -23,7 +23,7 @@ const dateLabel = (iso) => {
 };
 
 // 소수점 자리수: 지표에 decimals가 있으면 그 값(원화 주가 0), 없으면 2
-const dp = (m) => (isNum(m.decimals) ? m.decimals : 2);
+const dp = (m) => (isNum(m.decimals) ? m.decimals : (m.history && isNum(m.value) && !Number.isInteger(Math.round(m.value * 1000) / 10) ? 3 : 2));
 
 // 등락: 변동폭은 색 글자, 등락률은 옅은 색 칩
 function changeHtml(m) {
