@@ -65,6 +65,27 @@ jobs:
         with:
           path: web
 
+      # 아티팩트 업로드가 끝난 직후에는 실행(run)의 아티팩트 목록 API에
+      # "github-pages"가 아직 안 잡히는 경우가 있다. 그 상태로 deploy-pages가
+      # 목록을 조회하면 "No artifacts named github-pages were found"로 바로 실패한다.
+      # 목록에 나타날 때까지 최대 60초 기다린 뒤 배포한다.
+      - name: Wait for pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            found=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              --jq '[.artifacts[] | select(.name == "github-pages" and (.expired | not))] | length')
+            if [ "${found:-0}" -gt 0 ]; then
+              echo "github-pages 아티팩트 확인됨 (${i}번째 조회)"
+              sleep 2
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::github-pages 아티팩트가 60초 안에 목록에 나타나지 않았습니다"
+          exit 1
+
       - id: deployment
         uses: actions/deploy-pages@v4
 
