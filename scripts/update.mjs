@@ -27,7 +27,8 @@ const METRICS = [
   { id: "kr3y", group: "채권금리", name: "한국 국고채 3년", unit: "%", kind: "rate", source: "naver-bond", code: "KR3YT=RR" },
   { id: "krcorp3y", group: "채권금리", name: "한국 회사채 3년 (AA-)", unit: "%", kind: "rate", source: "ecos", stat: "817Y002", item: "010300000" },
   { id: "bokrate", group: "채권금리", name: "한국은행 기준금리", unit: "%", kind: "rate", source: "ecos", stat: "722Y001", item: "0101000", note: "금융통화위원회 결정 시에만 변경 · 시가·고가·저가 없음" },
-  { id: "usrate", group: "채권금리", name: "미국 기준금리 (연준)", unit: "%", kind: "rate", source: "ecos-policy", stat: "902Y006", item: "US", note: "연준(FOMC) 결정 시에만 변경 · 월별 자료 · 시가·고가·저가 없음" },
+  // 미국 기준금리: 연준 공식 페이지(FOMC 목표 범위)를 1차 출처로 쓴다. ECOS 902Y006은 월별이라 FOMC 결정이 한 달 늦게 들어온다.
+  { id: "usrate", group: "채권금리", name: "미국 기준금리 (연준)", unit: "%", kind: "rate", source: "fed-target", note: "연준(FOMC) 결정 시에만 변경 · 시가·고가·저가 없음" },
   { id: "gold", group: "원자재", name: "금", unit: "달러/oz", sym: "@GC.1", kind: "market" },
   { id: "silver", group: "원자재", name: "은", unit: "달러/oz", sym: "@SI.1", kind: "market" },
   { id: "wti", group: "원자재", name: "WTI 유가", unit: "달러/배럴", sym: "@CL.1", kind: "market" },
@@ -84,8 +85,8 @@ function describeTime(lastTime) {
   return { date, time, label };
 }
 
-async function fetchText(url) {
-  const res = await fetch(url, { headers: HEADERS });
+async function fetchText(url, headers = HEADERS, timeoutMs = 30000) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
   return res.text();
 }
@@ -136,6 +137,103 @@ async function fetchEcos(def, nowMs) {
     asOf: `${last.time.slice(0, 4)}-${last.time.slice(4, 6)}-${last.time.slice(6, 8)} 일별 금리 (한국은행)`,
     source: src, ohlcSource: src, collectedAt: kstIso(nowMs),
     note: def.note || "일별 확정 금리 · 시가·고가·저가 없음",
+  };
+}
+
+// ── 미국 기준금리 (연준 FOMC 목표 범위) ─────────────────
+// 1차 출처: 연준 공식 "Open Market Operations" 페이지의 "FOMC's target federal funds rate or range" 표.
+//   표의 날짜는 새 금리가 효력이 생긴 날(보통 결정 다음 날)이고, 값은 "4.00-4.25" 같은 목표 범위다.
+//   결정 당일/다음 날 바로 갱신되므로 FOMC 결과가 즉시 반영된다.
+// 2차 출처(표 파싱 실패 시): FRED의 연준 H.15 일별 목표 범위 DFEDTARU(상단)·DFEDTARL(하단).
+//   FRED는 보통 하루 늦게 들어오므로 표를 못 읽었을 때만 쓴다.
+// 화면에는 기존과 같이 범위의 중간값(4.125)을 쓰고, 변경 이력은 최신순 3건을 붙인다.
+const FED_URL = "https://www.federalreserve.gov/monetarypolicy/openmarket.htm";
+const FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTARU,DFEDTARL";
+const MONTH_NO = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+const tagText = (s) => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+// 목표 범위 문자열("4.00-4.25", "0-0.25", "1.00") → { lo, hi, mid }
+function targetLevel(s) {
+  const t = tagText(s);
+  const m = t.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+  const lo = m ? Number(m[1]) : Number(t.replace(/[^\d.]/g, ""));
+  const hi = m ? Number(m[2]) : lo;
+  if (!isFinite(lo) || !isFinite(hi)) return undefined;
+  return { lo, hi, mid: (lo + hi) / 2 };
+}
+
+// 연준 표 → [{ date: "YYYY-MM-DD", lo, hi, mid }] 최신순 (표는 연도별로 나뉘어 있다)
+function parseFedTargetTable(html) {
+  const start = html.search(/FOMC's target federal funds rate or range/);
+  let area = start >= 0 ? html.slice(start) : html;
+  const cut = area.search(/Basis points:/); // 표 아래 각주 이후는 보지 않는다
+  if (cut > 0) area = area.slice(0, cut);
+  const out = [];
+  for (const tm of area.matchAll(/<h4[^>]*>\s*(\d{4})\s*<\/h4>[\s\S]*?<table[\s\S]*?<\/table>/g)) {
+    const year = Number(tm[1]);
+    for (const rm of tm[0].matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+      const cells = [...rm[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => tagText(c[1]));
+      if (cells.length < 4) continue;
+      const dm = cells[0].match(/^([A-Za-z]+)\s+(\d{1,2})/);
+      const mo = dm && MONTH_NO[dm[1].toLowerCase()];
+      const lv = targetLevel(cells[3]);
+      if (!mo || !lv) continue;
+      out.push({ date: `${year}-${String(mo).padStart(2, "0")}-${String(Number(dm[2])).padStart(2, "0")}`, ...lv });
+    }
+  }
+  out.sort((a, b) => b.date.localeCompare(a.date));
+  return out;
+}
+
+async function fetchFedTargetFromPage() {
+  const rows = parseFedTargetTable(await fetchText(FED_URL));
+  if (!rows.length) throw new Error("연준 표에서 금리 행을 찾지 못함");
+  const latest = Date.parse(rows[0].date);
+  if (!isFinite(latest) || latest < Date.now() - 5 * 365 * 86400000) throw new Error(`연준 표 최신 행이 오래됨 (${rows[0].date})`); // 장기 동결 대비 5년
+  return { rows, src: { name: "미 연방준비제도 (Fed)", url: FED_URL }, label: "미 연준 공식" };
+}
+
+// FRED는 브라우저식 User-Agent를 막는 경우가 있어 단순한 헤더로 요청한다
+const FRED_HEADERS = { "User-Agent": "Mozilla/5.0", Accept: "*/*" };
+
+// FRED 일별 목표 범위 → 값이 바뀐 날만 변경 이력으로
+async function fetchFedTargetFromFred() {
+  const csv = await fetchText(FRED_URL, FRED_HEADERS);
+  const daily = [];
+  for (const line of csv.trim().split(/\r?\n/).slice(1)) {
+    const [date, upper, lower] = line.split(",");
+    const hi = num(upper), lo = num(lower);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !isNum(hi) || !isNum(lo)) continue;
+    daily.push({ date, lo, hi, mid: (lo + hi) / 2 });
+  }
+  if (!daily.length) throw new Error("FRED 목표 범위 데이터 없음");
+  const changes = daily.filter((r, i) => i === 0 || r.lo !== daily[i - 1].lo || r.hi !== daily[i - 1].hi);
+  return { rows: changes.reverse(), src: { name: "FRED (연준 H.15)", url: "https://fred.stlouisfed.org/series/DFEDTARU" }, label: "FRED" };
+}
+
+async function fetchFedRate(def, nowMs, prevMetric) {
+  let got;
+  try { got = await fetchFedTargetFromPage(); }
+  catch (e) { console.warn(`연준 공식 페이지 실패, FRED로 대체: ${e.message}`); got = await fetchFedTargetFromFred(); }
+  const { rows, src, label } = got;
+  const [now, prev] = rows;
+  // 이미 더 새로운 기준일의 값을 가지고 있으면(예: FRED가 하루 늦을 때) 되돌리지 않고 그 값을 그대로 쓴다
+  const held = String(prevMetric?.asOf || "").match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
+  if (held && held > now.date) throw new Error(`가지고 있는 값(${held})이 새로 받은 값(${now.date})보다 최신`);
+  const history = [];
+  for (const r of rows) { // 최신순 3건, 같은 달에 두 번 바뀐 경우는 최신 것만
+    const ym = r.date.slice(0, 7);
+    if (history.some((h) => h.ym === ym)) continue;
+    history.push({ value: round(r.mid, 3), ym });
+    if (history.length === 3) break;
+  }
+  return {
+    id: def.id, group: def.group, name: def.name, unit: def.unit,
+    value: round(now.mid, 3), change: prev ? round(now.mid - prev.mid, 3) : MISSING,
+    changePct: MISSING, open: MISSING, high: MISSING, low: MISSING,
+    asOf: `${now.date} 기준 (${label})`,
+    source: src, ohlcSource: src, collectedAt: kstIso(nowMs),
+    note: `${def.note} · 목표 범위 ${now.lo.toFixed(2)}~${now.hi.toFixed(2)}% 중간값`, history,
   };
 }
 
@@ -301,6 +399,11 @@ async function main() {
           asOf: MISSING, source: { name: MISSING, url: "" }, ohlcSource: { name: MISSING, url: "" },
           collectedAt: kstIso(nowMs), note: "자동 수집 출처 준비 중",
         });
+        continue;
+      }
+      if (def.source === "fed-target") {
+        try { metrics.push(await fetchFedRate(def, nowMs, prev.metrics?.find((m) => m.id === def.id))); fresh++; console.log(`OK ${def.id} (fed)`); }
+        catch (e) { console.warn(`FAIL ${def.id}: ${e.message}`); const old = prev.metrics?.find((m) => m.id === def.id); metrics.push(old || { id: def.id, group: def.group, name: def.name, unit: def.unit, value: MISSING, change: MISSING, changePct: MISSING, open: MISSING, high: MISSING, low: MISSING, asOf: MISSING, source: { name: MISSING, url: "" }, ohlcSource: { name: MISSING, url: "" }, collectedAt: kstIso(nowMs), note: "시세를 가져오지 못함" }); }
         continue;
       }
       if (def.source === "ecos-policy") {
