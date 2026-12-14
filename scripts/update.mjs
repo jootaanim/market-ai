@@ -552,8 +552,18 @@ window.MARKET_DATA = ${JSON.stringify(data, null, 2)};
   console.log(`numbers.js 갱신: 시세 ${fresh}/${METRICS.length}, 뉴스 ${news.length}`);
 
   // 검색창용 한국 종목 목록(코스피 상위 200 + 코스닥 상위 100). 실패하면 이전 stocks.js를 그대로 둔다.
-  try { await buildKrCatalog(nowMs); } catch (e) { console.warn("한국 종목 목록 갱신 실패(이전 목록 유지):", e.message); }
+  let catalog = null;
+  try { catalog = await buildKrCatalog(nowMs); } catch (e) { console.warn("한국 종목 목록 갱신 실패(이전 목록 유지):", e.message); }
   try { await buildUsSymbols(nowMs); } catch (e) { console.warn("미국 종목 이름 목록 갱신 실패(이전 목록 유지):", e.message); }
+
+  // 카드를 눌렀을 때 보여 줄 최근 1년 일별 종가 → web/history.js (배포 파일에만 들어가고 저장소에는 커밋하지 않는다)
+  // 브라우저에서 직접 받을 수 없는 국내 주식·한국은행 금리 자료를 여기서 모아 둔다. 실패해도 위 자료 갱신은 그대로 둔다.
+  try {
+    const { buildHistory } = await import("./history.mjs"); // 문법 오류가 있어도 시세 갱신까지 멈추지 않도록 동적 import
+    await buildHistory({ metrics, krRows: catalog?.rows || [], nowMs });
+  } catch (e) {
+    console.warn("1년 히스토리 생성 실패(그래프는 CNBC·바이낸스 직접 조회로 동작):", e.message);
+  }
 }
 
 // 검색창용 한국 종목 목록 → web/stocks.js. 행: [종목코드, 종목명, 시장(0 코스피·1 코스닥), 현재가, 전일대비, 등락률, 시가총액(억원)]
@@ -610,6 +620,7 @@ async function buildKrCatalog(nowMs) {
   const data = { generatedAt: kstIso(nowMs), tradedAt, rows, us };
   await writeFile(STOCKS_FILE, `// 검색창용 한국 종목 목록 (GitHub Actions 자동 생성)\nwindow.KR_STOCKS = ${JSON.stringify(data)};\n`, "utf8");
   console.log(`stocks.js 갱신: ${rows.length}개 (실패한 페이지 ${failedPages}개)`);
+  return data;
 }
 
 // 미국 상장 기업 이름·티커 목록 → web/us-symbols.js. 나스닥·NYSE·NYSE American 보통주만(ETF·워런트·우선주·테스트 종목 제외).

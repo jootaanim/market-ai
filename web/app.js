@@ -49,11 +49,21 @@ function histHtml(m) {
   return `<ul class="hist">${m.history.map((h, i) => `<li><span class="h-rate">${fmt(h.value, Number.isInteger(Math.round(h.value * 1000) / 10) ? 2 : 3)}%</span><span class="h-ym">${esc(h.ym.replace("-", "년 "))}월 변경${i === 0 ? " (현재)" : ""}</span></li>`).join("")}</ul>`;
 }
 
+// 카드마다 "최근 1년 그래프" 정보를 붙인다 (chart.js가 없으면 붙이지 않아 그대로 동작)
+function chartAttrs(m) {
+  const mc = window.MarketChart;
+  const s = mc && mc.keyForMetric(m);
+  if (!s) return "";
+  return mc.attrs({ key: s.k, scale: s.sc, name: m.name, unit: m.unit, dec: dp(m), step: s.step });
+}
+const chartBadge = (attr) => (attr ? `<span class="chart-badge" aria-hidden="true">1년</span>` : "");
+
 function cardHtml(m) {
   const has = isNum(m.value);
+  const ca = chartAttrs(m);
   return `
-  <article class="card${has ? "" : " empty"}">
-    <h3 class="name">${esc(m.name)}</h3>
+  <article class="card${has ? "" : " empty"}${ca ? " has-chart" : ""}" ${ca}>
+    <h3 class="name">${esc(m.name)}${chartBadge(ca)}</h3>
     <p class="value">${has ? `${fmt(m.value, dp(m))}<span class="unit">${esc(m.unit)}</span>` : missing()}</p>
     <div class="chg">${changeHtml(m)}</div>
     ${m.history ? histHtml(m) : ohlcHtml(m)}

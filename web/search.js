@@ -18,6 +18,10 @@
   const num = (s) => { const n = Number(String(s ?? "").replace(/[,%+\s]/g, "")); return String(s ?? "") === "" || !isFinite(n) ? undefined : n; };
   const MISSING = "확인 필요";
 
+  // 카드에 "최근 1년 그래프"를 붙이는 속성 (chart.js가 없으면 빈 문자열)
+  const cmAttr = (key, name, unit, dec, link) => (window.MarketChart ? window.MarketChart.attrs({ key, name, unit, dec, link }) : "");
+  const cmBadge = (a) => (a ? `<span class="chart-badge" aria-hidden="true">1년</span>` : "");
+
   // ── 한국 종목 목록(필요할 때 한 번만 불러온다) ──
   let krPromise;
   const loadKr = () => krPromise || (krPromise = new Promise((res) => {
@@ -62,9 +66,10 @@
     const [code, name, mk, price, change, pct, cap] = r;
     const market = mk === 1 ? "코스닥" : "코스피";
     const traded = meta.tradedAt ? `${meta.tradedAt.slice(0, 10)} ${meta.tradedAt.slice(11, 16)}` : "";
+    const ca = cmAttr(`kr:${code}`, `${name} (${code})`, "원", 0, `https://m.stock.naver.com/domestic/stock/${esc(code)}`);
     return `
-    <article class="card">
-      <h3 class="name">${esc(name)} <span class="tag">${market} · ${esc(code)}</span></h3>
+    <article class="card${ca ? " has-chart" : ""}" ${ca}>
+      <h3 class="name">${esc(name)} <span class="tag">${market} · ${esc(code)}</span>${cmBadge(ca)}</h3>
       <p class="value">${nf(price, 0)}<span class="unit">원</span></p>
       <div class="chg">${changeHtml(change, pct)}</div>
       <div class="info">
@@ -104,9 +109,10 @@
     const ohlc = [o, h, l].every((v) => v === undefined) ? "" : `
       <dl class="ohlc">${[["시가", o], ["고가", h], ["저가", l]].map(([k, v]) =>
         `<div><dt>${k}</dt><dd>${v === undefined ? `<span class="missing">${MISSING}</span>` : nf(v, 2)}</dd></div>`).join("")}</dl>`;
+    const ca = q.symbol ? cmAttr(`cnbc:${q.symbol}`, q.name || q.symbol, unit, 2, `https://www.cnbc.com/quotes/${encodeURIComponent(q.symbol)}`) : "";
     return `
-    <article class="card">
-      <h3 class="name">${esc(q.name || q.symbol)} <span class="tag">${esc(q.symbol)}</span></h3>
+    <article class="card${ca ? " has-chart" : ""}" ${ca}>
+      <h3 class="name">${esc(q.name || q.symbol)} <span class="tag">${esc(q.symbol)}</span>${cmBadge(ca)}</h3>
       <p class="value">${nf(price, 2)}<span class="unit">${esc(unit)}</span></p>
       <div class="chg">${changeHtml(change, pct)}</div>
       ${ohlc}
@@ -264,13 +270,16 @@
     const liveBy = new Map(live.map((x) => [String(x.symbol).toUpperCase(), x]));
     const snap = kr?.us || {};
     // 시세를 못 가져온 상장 종목은 이름·티커와 CNBC 링크만 보여 준다
-    const bare = (r) => `
-    <article class="card">
-      <h3 class="name">${esc(r[1])} <span class="tag">${EX[r[2]] || ""} · ${esc(r[0])}</span></h3>
+    const bare = (r) => {
+      const ca = cmAttr(`cnbc:${r[0]}`, r[1], "", 2, `https://www.cnbc.com/quotes/${encodeURIComponent(r[0])}`);
+      return `
+    <article class="card${ca ? " has-chart" : ""}" ${ca}>
+      <h3 class="name">${esc(r[1])} <span class="tag">${EX[r[2]] || ""} · ${esc(r[0])}</span>${cmBadge(ca)}</h3>
       <p class="value"><span class="missing">${MISSING}</span></p>
       <div class="info"><p>지금은 시세를 불러오지 못했습니다.</p>
       <p><a href="https://www.cnbc.com/quotes/${encodeURIComponent(r[0])}" target="_blank" rel="noopener">CNBC에서 보기</a></p></div>
     </article>`;
+    };
     const usHtml = usSymbols.map((s) => (liveBy.has(s) ? usCard(liveBy.get(s)) : snap[s] ? usCard(snap[s], kr?.generatedAt) : names.has(s) ? bare(names.get(s)) : "")).join("");
     const more = (krTotal > krRows.length ? `한국 종목 ${krTotal}건 중 ${krRows.length}건` : "") + (usTotal > names.size ? `${krTotal > krRows.length ? ", " : ""}미국 종목 ${usTotal}건 중 ${names.size}건` : "");
     const moreHtml = more ? msg(`${more}만 표시했습니다. 검색어를 더 길게 입력하면 좁혀집니다.`) : "";
