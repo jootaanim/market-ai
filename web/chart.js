@@ -451,5 +451,16 @@
     fromCard(card);
   });
 
+  // 마우스를 올리거나 손가락이 닿으면 1년 자료(history.js)를 미리 받아 둔다 — 첫 클릭이 기다리지 않도록
+  const prefetch = (e) => {
+    const card = e.target.closest?.("[data-cm]");
+    if (!card) return;
+    const key = card.getAttribute("data-cm") || "";
+    if (key.indexOf("cnbc:") === 0 || key.indexOf("binance:") === 0) return; // 직접 조회라 미리 받을 필요 없다
+    loadShared();
+  };
+  document.addEventListener("pointerover", prefetch, { passive: true });
+  document.addEventListener("touchstart", prefetch, { passive: true });
+
   window.MarketChart = { attrs, keyForMetric, open };
 })();
