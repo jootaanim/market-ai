@@ -557,12 +557,25 @@ window.MARKET_DATA = ${JSON.stringify(data, null, 2)};
   try { await buildUsSymbols(nowMs); } catch (e) { console.warn("미국 종목 이름 목록 갱신 실패(이전 목록 유지):", e.message); }
 
   // 카드를 눌렀을 때 보여 줄 최근 1년 일별 종가 → web/history.js (배포 파일에만 들어가고 저장소에는 커밋하지 않는다)
-  // 브라우저에서 직접 받을 수 없는 국내 주식·한국은행 금리 자료를 여기서 모아 둔다. 실패해도 위 자료 갱신은 그대로 둔다.
+  // 브라우저에서 직접 받을 수 없는 한국은행 금리 자료와, 통신이 막힐 때를 대비한 CNBC·바이낸스 자료를 여기서 모아 둔다.
+  // 실패해도 위 자료 갱신은 그대로 둔다.
   try {
     const { buildHistory } = await import("./history.mjs"); // 문법 오류가 있어도 시세 갱신까지 멈추지 않도록 동적 import
-    await buildHistory({ metrics, krRows: catalog?.rows || [], nowMs });
+    await buildHistory({ metrics, nowMs });
   } catch (e) {
     console.warn("1년 히스토리 생성 실패(그래프는 CNBC·바이낸스 직접 조회로 동작):", e.message);
+  }
+
+  // 국내 상장주식 전 종목의 최근 1년 일별 종가 → web/kr-h/{종목코드}.json (배포 파일에만)
+  // data/kr에 하루 한 장씩 쌓아 둔 종가에서 만들고, 장 마감 뒤에는 그날 종가를 한 장 더 남긴다.
+  // 실패해도 위 자료 갱신은 그대로 두고, 이전에 배포한 종목별 파일은 손대지 않는다.
+  if (catalog?.rows?.length) {
+    try {
+      const { buildKrHistory } = await import("./kr-history.mjs");
+      await buildKrHistory({ rows: catalog.rows, tradedAt: catalog.tradedAt, nowMs });
+    } catch (e) {
+      console.warn("국내 종목 1년 그래프 생성 실패(이전 배포본 유지):", e.message);
+    }
   }
 }
 

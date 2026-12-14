@@ -1,9 +1,14 @@
-# 현황판(web), 데이터 수집 스크립트(scripts), GitHub 설정(.github)만 저장소에 올린다. 나머지는 모두 제외.
+# 현황판(web), 데이터 수집 스크립트(scripts), 국내 종목 씨앗 자료(data), GitHub 설정(.github)만 저장소에 올린다. 나머지는 모두 제외.
 /*
 !/.gitignore
 !/web/
 !/scripts/
+!/data/
 !/.github/
 
 # 배포 직전에 만들어지는 1년 히스토리 (저장소에는 커밋하지 않고 배포 파일에만 넣는다)
 /web/history.js
+
+# 배포 직전에 만들어지는 국내 종목별 1년 그래프(약 2,700개 파일) — 원본은 data/kr에 하루 한 장씩 쌓인다
+/web/kr-h/
+/web/kr-h.build/

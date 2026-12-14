@@ -1,8 +1,9 @@
 // 카드를 누르면 최근 1년 그래프를 보여 주는 창
 // - 시황 지표 카드, 시총 TOP 10, 주가 검색 결과, 최근 검색한 주가 카드가 모두 이 창을 쓴다.
 // - CNBC·바이낸스는 브라우저에서 바로 1년 일별 봉을 받는다(공개 주소가 브라우저 교차 출처를 허용).
-// - 국내 주식·한국은행 금리는 브라우저에서 직접 받을 수 없어(CORS 차단) 배포할 때 만들어 둔 history.js를 쓴다.
-// - CNBC·바이낸스 통신이 실패하면 history.js에 담아 둔 값으로 대신 그린다.
+// - 국내 주식은 브라우저에서 직접 받을 수 없어(CORS 차단), 배포할 때 만들어 둔 종목별 파일(web/kr-h/{종목코드}.json)을 받는다.
+//   코스피·코스닥 전 종목(2,600여 개)이 모두 들어 있고, 누른 종목의 파일 하나(약 4KB)만 받는다.
+// - 한국은행 금리는 배포할 때 만들어 둔 history.js를 쓰고, CNBC·바이낸스 통신이 실패하면 그 안의 값으로 대신 그린다.
 (() => {
   const DAY = 86400000;
   const WINDOW_DAYS = 366;
@@ -59,7 +60,7 @@
       if (sym) return { k: `cnbc:${sym}` };
     }
     const code = String(m.id || "").replace(/^kr-/, "");
-    if (m.group === "한국 시총 TOP 10" && /^\d{6}$/.test(code)) return { k: `kr:${code}`, step: false };
+    if (m.group === "한국 시총 TOP 10" && /^[0-9A-Z]{6}$/.test(code)) return { k: `kr:${code}`, step: false };
     return null;
   }
 
@@ -88,9 +89,26 @@
     return { p, src: "CNBC 일별 종가" };
   }
 
+  // 국내 종목 1년 시계열: 배포할 때 만들어 둔 종목별 파일(web/kr-h/{종목코드}.json). 한 번 받은 종목은 기억해 둔다.
+  const krCache = new Map();
+  function fetchKr(code) {
+    const hit = krCache.get(code);
+    if (hit) return hit;
+    const job = (async () => {
+      const res = await fetch(`kr-h/${encodeURIComponent(code)}.json`, { signal: AbortSignal.timeout(9000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = await res.json();
+      const p = (Array.isArray(j?.p) ? j.p : []).filter((x) => Array.isArray(x) && /^\d{8}$/.test(String(x[0])) && isNum(x[1]) && x[1] > 0);
+      if (p.length < 2) throw new Error("자료 없음");
+      return { p, src: "네이버 증권 일별 종가", name: String(j?.n || "") };
+    })();
+    krCache.set(code, job);
+    job.catch(() => krCache.delete(code)); // 실패는 기억하지 않는다(다음에 다시 시도)
+    return job;
+  }
+
   async function fetchBinance(pair) {
     const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(pair)}&interval=1d&limit=400`, { signal: AbortSignal.timeout(9000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const arr = await res.json();
     if (!Array.isArray(arr) || arr.length < 2) throw new Error("자료 없음");
     return {
@@ -114,6 +132,12 @@
     const kind = key.slice(0, i);
     const sym = key.slice(i + 1);
     let liveError;
+    if (kind === "kr") {
+      try {
+        const got = await fetchKr(sym);
+        return { ...got, step: !!opts.step };
+      } catch (e) { liveError = e; }
+    }
     if (kind === "cnbc" || kind === "binance") {
       try {
         const live = kind === "cnbc" ? await fetchCnbc(sym, opts.scale || 1) : await fetchBinance(sym);
@@ -228,7 +252,7 @@
         ? `<a href="${esc(opts.link)}" target="_blank" rel="noopener">${esc(opts.linkLabel || "원문에서 보기")}</a>`
         : "";
       const why = opts.key.startsWith("kr:")
-        ? "국내 주식은 시가총액 상위 종목의 1년 자료를 미리 담아 둡니다. 아직 없는 종목은 원문에서 볼 수 있습니다."
+        ? "국내 종목의 1년 자료는 배포할 때 만들어 둡니다. 신규 상장처럼 아직 자료가 없는 종목은 원문에서 볼 수 있습니다."
         : "잠시 뒤 다시 눌러 주세요.";
       el.sum.innerHTML = `<p class="cm-error">최근 1년 자료를 불러오지 못했습니다. ${esc(why)} ${link}</p>`;
       el.foot.textContent = "";
@@ -451,12 +475,13 @@
     fromCard(card);
   });
 
-  // 마우스를 올리거나 손가락이 닿으면 1년 자료(history.js)를 미리 받아 둔다 — 첫 클릭이 기다리지 않도록
+  // 마우스를 올리거나 손가락이 닿으면 1년 자료를 미리 받아 둔다 — 첫 클릭이 기다리지 않도록
   const prefetch = (e) => {
     const card = e.target.closest?.("[data-cm]");
     if (!card) return;
     const key = card.getAttribute("data-cm") || "";
     if (key.indexOf("cnbc:") === 0 || key.indexOf("binance:") === 0) return; // 직접 조회라 미리 받을 필요 없다
+    if (key.indexOf("kr:") === 0) { fetchKr(key.slice(3)).catch(() => { /* 누를 때 다시 시도 */ }); return; }
     loadShared();
   };
   document.addEventListener("pointerover", prefetch, { passive: true });

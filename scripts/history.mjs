@@ -1,9 +1,9 @@
 // 최근 1년(약 366일) 일별 종가 자료를 모아 web/history.js로 쓴다. (GitHub Actions 배포 직전 실행)
 //
 // 왜 파일로 미리 모으나:
-//  - 국내 주식(네이버 증권)과 한국은행 ECOS 금리 자료는 브라우저에서 직접 부를 수 없다.
-//    (다른 출처에서 부르면 CORS로 막히거나 403이 온다 — 실제로 확인함)
+//  - 한국은행 ECOS 금리 자료는 브라우저에서 직접 부를 수 없다(다른 출처에서 부르면 CORS로 막히거나 403이 온다 — 실제로 확인함).
 //  - CNBC·바이낸스는 브라우저에서도 바로 부를 수 있지만, 그 통신이 막힐 때를 대비해 함께 담아 둔다.
+//  - 국내 주식 1년 그래프는 종목이 2,600여 개라 여기 담지 않고 web/kr-h/{종목코드}.json으로 따로 만든다(scripts/kr-history.mjs).
 //  - web/history.js는 저장소에 커밋하지 않고 배포 파일(아티팩트)에만 들어간다. 매 5분 커밋 크기를 늘리지 않기 위해서다.
 import { writeFile } from "node:fs/promises";
 
@@ -11,8 +11,6 @@ const OUT = new URL("../web/history.js", import.meta.url);
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const DAY = 86400000;
 const WINDOW_DAYS = 366;
-const KR_KOSPI = 60; // 1년 그래프를 미리 담아 둘 코스피 종목 수(시가총액 순)
-const KR_KOSDAQ = 20; // 코스닥 종목 수
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const pad = (n) => String(n).padStart(2, "0");
@@ -85,14 +83,6 @@ async function cnbcDaily(sym, fromMs, toMs, scale = 1) {
   }
   if (!out.length) throw new Error("봉 자료 없음");
   return out;
-}
-
-// 네이버 증권 국내 종목 일별 종가
-async function naverDaily(code, fromMs, toMs) {
-  const url = `https://api.stock.naver.com/chart/domestic/item/${encodeURIComponent(code)}/day?startDateTime=${compactKst(fromMs)}0000&endDateTime=${compactKst(toMs)}0000`;
-  const arr = await fetchJson(url);
-  if (!Array.isArray(arr) || !arr.length) throw new Error("차트 자료 없음");
-  return arr.map((r) => [isoOfCompact(r.localDate), Number(r.closePrice)]);
 }
 
 // 바이낸스 일별 봉
@@ -227,7 +217,7 @@ async function mapLimit(items, limit, fn) {
 const usSymbolFromName = (name) => String(name || "").split("·").pop().trim();
 
 // ── 본체 ───────────────────────────────────
-export async function buildHistory({ metrics = [], krRows = [], nowMs = Date.now() } = {}) {
+export async function buildHistory({ metrics = [], nowMs = Date.now() } = {}) {
   const fromMs = nowMs - WINDOW_DAYS * DAY;
   const series = {};
   const put = (key, meta, points, extra = {}) => {
@@ -278,24 +268,7 @@ export async function buildHistory({ metrics = [], krRows = [], nowMs = Date.now
     },
   });
 
-  // 4) 국내 주식: 한국 시총 TOP 10 + 코스피·코스닥 상위 종목 (네이버 증권)
-  const krCodes = new Map(); // code → { name }
-  for (const m of metrics) {
-    if (m.group !== "한국 시총 TOP 10") continue;
-    const code = String(m.id || "").replace(/^kr-/, "");
-    if (/^\d{6}$/.test(code)) krCodes.set(code, { name: String(m.name || "").replace(/^\d+\.\s*/, "") });
-  }
-  const krTake = (market, n) => (krRows || []).filter((r) => r[2] === market).slice(0, n);
-  for (const r of [...krTake(0, KR_KOSPI), ...krTake(1, KR_KOSDAQ)]) {
-    if (/^\d{6}$/.test(r[0]) && !krCodes.has(r[0])) krCodes.set(r[0], { name: r[1] });
-  }
-  for (const [code, info] of krCodes) {
-    jobs.push({
-      key: `kr:${code}`, label: code, fn: async () => {
-        put(`kr:${code}`, { n: info.name, u: "원", d: 0, src: "네이버 증권 일별 종가" }, await naverDaily(code, fromMs, nowMs));
-      },
-    });
-  }
+  // 4) 국내 주식(코스피·코스닥 전 종목)은 scripts/kr-history.mjs가 web/kr-h/{종목코드}.json으로 따로 만든다 — 여기 담지 않는다.
 
   // 5) 금리: 국고채 3년·회사채 3년(ECOS 일별, 안 되면 월별 평균), 기준금리(월별 계단), 미국 기준금리(FRED 일별)
   const usrateMetric = metrics.find((m) => m.id === "usrate");
