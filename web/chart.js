@@ -232,6 +232,10 @@
         : "잠시 뒤 다시 눌러 주세요.";
       el.sum.innerHTML = `<p class="cm-error">최근 1년 자료를 불러오지 못했습니다. ${esc(why)} ${link}</p>`;
       el.foot.textContent = "";
+      el.plot.innerHTML = "";
+      el.plot.removeAttribute("tabindex");
+      el.plot.removeAttribute("aria-label");
+      el.readout.textContent = "";
     }
   }
 
@@ -239,12 +243,14 @@
   function summary(pts, o) {
     const first = pts[0][1], last = pts[pts.length - 1][1];
     const diff = last - first;
-    const pct = first ? (diff / first) * 100 : null;
+    const isRate = o.unit === "%"; // 금리는 등락률 대신 %p 차이로 보여 준다
+    const pct = !isRate && first ? (diff / first) * 100 : null;
     const cls = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
     const arrow = diff > 0 ? "▲" : diff < 0 ? "▼" : "–";
     let hi = pts[0], lo = pts[0];
     for (const p of pts) { if (p[1] > hi[1]) hi = p; if (p[1] < lo[1]) lo = p; }
     const unit = o.unit ? `<span class="cm-unit">${esc(o.unit)}</span>` : "";
+    const pctChip = isNum(pct) ? ` <span class="cm-pct ${cls}">${pct > 0 ? "+" : ""}${fmt(pct, 2)}%</span>` : "";
     el.sum.innerHTML = `
       <div class="cm-now">
         <p class="cm-k">최근 값</p>
@@ -253,7 +259,7 @@
       </div>
       <div class="cm-stat">
         <p class="cm-k">1년 전 대비</p>
-        <p class="cm-v ${cls}">${arrow} ${fmt(Math.abs(diff), o.dec)}${isNum(pct) ? ` <span class="cm-pct ${cls}">${pct > 0 ? "+" : ""}${fmt(pct, 2)}%</span>` : ""}</p>
+        <p class="cm-v ${cls}">${arrow} ${fmt(Math.abs(diff), o.dec)}${isRate ? "%p" : ""}${pctChip}</p>
         <p class="cm-sub">${fmtDate(pts[0][0])} 시작</p>
       </div>
       <div class="cm-stat">
@@ -266,6 +272,15 @@
         <p class="cm-v">${fmt(lo[1], o.dec)}</p>
         <p class="cm-sub">${fmtDate(lo[0])}</p>
       </div>`;
+  }
+
+  // 자료 간격으로 일별·주별·월별을 판단
+  function spanLabel(pts) {
+    const gaps = [];
+    for (let i = 1; i < pts.length; i++) gaps.push(dateOf(pts[i][0]) - dateOf(pts[i - 1][0]));
+    gaps.sort((a, b) => a - b);
+    const mid = gaps.length ? gaps[Math.floor(gaps.length / 2)] / DAY : 1;
+    return mid > 20 ? "월별" : mid > 5 ? "주별" : "일별";
   }
 
   // ── 그래프(SVG) ──────────────────────────
@@ -363,7 +378,7 @@
       dot.setAttribute("cy", y.toFixed(1));
       dot.setAttribute("visibility", "visible");
       tip.hidden = false;
-      tip.innerHTML = `<span class="cm-tip-date">${fmtDate(dn)}</span><span class="cm-tip-val">${fmt(v, o.dec)}${o.unit ? ` ${esc(o.unit)}` : ""}</span>`;
+      tip.innerHTML = `<span class="cm-tip-date">${fmtDate(dn)}</span><span class="cm-tip-val">${fmt(v, o.dec)}${o.unit ? esc(o.unit) : ""}</span>`;
       const scale = host.clientWidth ? host.clientWidth / W : 1;
       const tipW = tip.offsetWidth || 120;
       let left = x * scale - tipW / 2;
@@ -402,7 +417,7 @@
     const days = pts.length;
     const src = state.series.src || "1년 일별 종가";
     const savedAt = state.series.savedAt ? ` · 자료 생성 ${longDate(Number(String(state.series.savedAt).slice(0, 10).replace(/-/g, "")))}` : "";
-    el.foot.innerHTML = `자료: ${esc(src)} · ${fmtDate(pts[0][0])} ~ ${fmtDate(pts[pts.length - 1][0])} · ${days}개 일별 값${esc(savedAt)}`;
+    el.foot.innerHTML = `자료: ${esc(src)} · ${fmtDate(pts[0][0])} ~ ${fmtDate(pts[pts.length - 1][0])} · ${days}개 ${spanLabel(pts)} 값${esc(savedAt)}`;
   }
 
   // ── 카드 누르기 ──────────────────────────
