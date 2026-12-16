@@ -1,0 +1,21 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "kr.market.brief"
+    compileSdk 34
+    defaultConfig {
+        applicationId "kr.market.brief"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    buildTypes {
+        release {
+            // 개인 설치용: 기기에 바로 설치되도록 디버그 키로 서명한다
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
