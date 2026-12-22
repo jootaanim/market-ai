@@ -2,20 +2,20 @@
 // - 시세: CNBC 시세 데이터(지연 시세일 수 있음), 뉴스: Google 뉴스 RSS
 // - 가져오지 못한 지표는 이전 값을 그대로 두며, 그 값의 asOf·collectedAt이 함께 남는다.
 window.MARKET_DATA = {
-  "generatedAt": "2026-12-22T11:44:40+09:00",
+  "generatedAt": "2026-12-22T11:48:43+09:00",
   "metrics": [
     {
       "id": "kospi",
       "group": "주식",
       "name": "코스피",
       "unit": "pt",
-      "value": 5192.02,
-      "change": -98.32,
-      "changePct": -1.86,
+      "value": 5193.63,
+      "change": -96.71,
+      "changePct": -1.83,
       "open": 5261.63,
       "high": 5289.79,
       "low": 5184.02,
-      "asOf": "2026-12-22 11:24 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:28 장중 (한국 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.KS11"
@@ -24,7 +24,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.KS11"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -32,13 +32,13 @@ window.MARKET_DATA = {
       "group": "주식",
       "name": "코스닥",
       "unit": "pt",
-      "value": 747.73,
-      "change": -11.46,
-      "changePct": -1.51,
+      "value": 747.61,
+      "change": -11.58,
+      "changePct": -1.53,
       "open": 759.56,
       "high": 759.99,
       "low": 746.09,
-      "asOf": "2026-12-22 11:24 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:28 장중 (한국 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.KQ11"
@@ -47,7 +47,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.KQ11"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -70,7 +70,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.SPX"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -93,7 +93,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.IXIC"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -116,7 +116,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.DJI"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -139,7 +139,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/.NDX"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -153,7 +153,7 @@ window.MARKET_DATA = {
       "open": 1333.01,
       "high": 1340.3,
       "low": 1332.28,
-      "asOf": "2026-12-21 21:44 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:48 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/KRW%3D"
@@ -162,7 +162,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/KRW%3D"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -170,13 +170,13 @@ window.MARKET_DATA = {
       "group": "환율",
       "name": "원/엔 (100엔)",
       "unit": "원",
-      "value": 827.04,
-      "change": 2.55,
-      "changePct": 0.31,
+      "value": 826.99,
+      "change": 2.5,
+      "changePct": 0.3,
       "open": 824.44,
       "high": 828.68,
       "low": 823.8,
-      "asOf": "2026-12-21 21:44 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:48 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/JPYKRW%3D"
@@ -185,7 +185,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/JPYKRW%3D"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -193,13 +193,13 @@ window.MARKET_DATA = {
       "group": "환율",
       "name": "원/유로 (EUR)",
       "unit": "원",
-      "value": 1430,
-      "change": 4.13,
-      "changePct": 0.29,
+      "value": 1429.73,
+      "change": 3.86,
+      "changePct": 0.27,
       "open": 1425.77,
       "high": 1432.54,
       "low": 1426.01,
-      "asOf": "2026-12-21 21:44 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:48 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/EURKRW%3D"
@@ -208,7 +208,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/EURKRW%3D"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -216,13 +216,13 @@ window.MARKET_DATA = {
       "group": "채권금리",
       "name": "미국 국채 10년",
       "unit": "%",
-      "value": 5.02,
-      "change": 0.011,
+      "value": 5.022,
+      "change": 0.013,
       "changePct": "확인 필요",
       "open": 5.02,
       "high": 5.024,
       "low": 5.011,
-      "asOf": "2026-12-21 21:44 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:47 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/US10Y"
@@ -231,7 +231,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/US10Y"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "금리는 등락률 미사용"
     },
     {
@@ -254,7 +254,7 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/marketindex/bond/KR3YT%3DRR"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "금리는 등락률 미사용"
     },
     {
@@ -277,7 +277,7 @@ window.MARKET_DATA = {
         "name": "한국은행 ECOS",
         "url": "https://ecos.bok.or.kr/"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "일별 확정 금리 · 시가·고가·저가 없음"
     },
     {
@@ -300,7 +300,7 @@ window.MARKET_DATA = {
         "name": "한국은행 ECOS",
         "url": "https://ecos.bok.or.kr/"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "금융통화위원회 결정 시에만 변경 · 시가·고가·저가 없음",
       "history": [
         {
@@ -337,7 +337,7 @@ window.MARKET_DATA = {
         "name": "미 연방준비제도 (Fed)",
         "url": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "연준(FOMC) 결정 시에만 변경 · 시가·고가·저가 없음 · 목표 범위 4.00~4.25% 중간값",
       "history": [
         {
@@ -359,13 +359,13 @@ window.MARKET_DATA = {
       "group": "원자재",
       "name": "금",
       "unit": "달러/oz",
-      "value": 3634.6,
-      "change": -1.3,
-      "changePct": -0.04,
+      "value": 3631.9,
+      "change": -4,
+      "changePct": -0.11,
       "open": 3635.6,
       "high": 3646.4,
       "low": 3620.3,
-      "asOf": "2026-12-21 21:34 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:38 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/%40GC.1"
@@ -374,7 +374,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/%40GC.1"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -382,13 +382,13 @@ window.MARKET_DATA = {
       "group": "원자재",
       "name": "은",
       "unit": "달러/oz",
-      "value": 42.35,
-      "change": 0.05,
-      "changePct": 0.12,
+      "value": 42.29,
+      "change": -0.02,
+      "changePct": -0.04,
       "open": 42.27,
       "high": 42.52,
       "low": 41.87,
-      "asOf": "2026-12-21 21:33 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:38 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/%40SI.1"
@@ -397,7 +397,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/%40SI.1"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -420,7 +420,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/%40CL.1"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -428,13 +428,13 @@ window.MARKET_DATA = {
       "group": "암호화폐",
       "name": "비트코인",
       "unit": "달러",
-      "value": 45523.25,
-      "change": -1056.5,
-      "changePct": -2.27,
+      "value": 45424.5,
+      "change": -1155.25,
+      "changePct": -2.48,
       "open": 46548.5,
       "high": 46681.14,
       "low": 44498.12,
-      "asOf": "2026-12-21 21:44 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:48 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/BTC.CB%3D"
@@ -443,7 +443,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/BTC.CB%3D"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -451,13 +451,13 @@ window.MARKET_DATA = {
       "group": "암호화폐",
       "name": "이더리움",
       "unit": "달러",
-      "value": 1504.3,
-      "change": -40.62,
-      "changePct": -2.63,
+      "value": 1502.41,
+      "change": -42.51,
+      "changePct": -2.75,
       "open": 1544.3,
       "high": 1549.2,
       "low": 1460.08,
-      "asOf": "2026-12-21 21:44 시세 (뉴욕 시간)",
+      "asOf": "2026-12-21 21:48 시세 (뉴욕 시간)",
       "source": {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/ETH.CB%3D"
@@ -466,7 +466,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/ETH.CB%3D"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": ""
     },
     {
@@ -474,13 +474,13 @@ window.MARKET_DATA = {
       "group": "암호화폐",
       "name": "BNB",
       "unit": "달러",
-      "value": 446.1,
-      "change": 0,
-      "changePct": 0,
-      "open": 446.1,
+      "value": 445.5,
+      "change": 0.2,
+      "changePct": 0.04,
+      "open": 445.3,
       "high": 448.3,
       "low": 435.1,
-      "asOf": "2026-12-22 11:44 시세 (한국 시간, 24시간 기준)",
+      "asOf": "2026-12-22 11:48 시세 (한국 시간, 24시간 기준)",
       "source": {
         "name": "바이낸스",
         "url": "https://www.binance.com/en/trade/BNB_USDT"
@@ -489,7 +489,7 @@ window.MARKET_DATA = {
         "name": "바이낸스",
         "url": "https://www.binance.com/en/trade/BNB_USDT"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "USDT 기준 시세"
     },
     {
@@ -512,7 +512,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/AAPL"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "4.97조 달러"
     },
@@ -536,7 +536,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/GOOGL"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "3.48조 달러"
     },
@@ -560,7 +560,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/MSFT"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "3.41조 달러"
     },
@@ -584,7 +584,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/NVDA"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "3.40조 달러"
     },
@@ -608,7 +608,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/AMZN"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "2.92조 달러"
     },
@@ -632,7 +632,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/AVGO"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "1.91조 달러"
     },
@@ -656,7 +656,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/META"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "1.88조 달러"
     },
@@ -680,7 +680,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/TSLA"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "1.55조 달러"
     },
@@ -704,7 +704,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/BRK.B"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "1.25조 달러"
     },
@@ -728,7 +728,7 @@ window.MARKET_DATA = {
         "name": "CNBC",
         "url": "https://www.cnbc.com/quotes/LLY"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "1.24조 달러"
     },
@@ -744,7 +744,7 @@ window.MARKET_DATA = {
       "high": 185600,
       "low": 179300,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/005930"
@@ -753,7 +753,7 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/005930"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "1,057조 5,918억원"
     },
@@ -769,7 +769,7 @@ window.MARKET_DATA = {
       "high": 1242000,
       "low": 1186000,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/000660"
@@ -778,7 +778,7 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/000660"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "843조 2,113억원"
     },
@@ -794,7 +794,7 @@ window.MARKET_DATA = {
       "high": 734000,
       "low": 706000,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/402340"
@@ -803,7 +803,7 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/402340"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
       "marketCap": "93조 5,341억원"
     },
@@ -812,14 +812,14 @@ window.MARKET_DATA = {
       "group": "한국 시총 TOP 10",
       "name": "4. LG에너지솔루션",
       "unit": "원",
-      "value": 350500,
-      "change": -1500,
-      "changePct": -0.43,
+      "value": 350000,
+      "change": -2000,
+      "changePct": -0.57,
       "open": 353500,
       "high": 355000,
       "low": 341500,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/373220"
@@ -828,23 +828,23 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/373220"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
-      "marketCap": "82조 170억원"
+      "marketCap": "81조 9,000억원"
     },
     {
       "id": "kr-009150",
       "group": "한국 시총 TOP 10",
       "name": "5. 삼성전기",
       "unit": "원",
-      "value": 964000,
-      "change": -36000,
-      "changePct": -3.6,
+      "value": 962000,
+      "change": -38000,
+      "changePct": -3.8,
       "open": 988000,
       "high": 997000,
       "low": 956000,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/009150"
@@ -853,23 +853,23 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/009150"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
-      "marketCap": "72조 47억원"
+      "marketCap": "71조 8,553억원"
     },
     {
       "id": "kr-207940",
       "group": "한국 시총 TOP 10",
       "name": "6. 삼성바이오로직스",
       "unit": "원",
-      "value": 1409000,
-      "change": 44000,
-      "changePct": 3.22,
+      "value": 1410000,
+      "change": 45000,
+      "changePct": 3.3,
       "open": 1376000,
       "high": 1415000,
       "low": 1366000,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/207940"
@@ -878,23 +878,23 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/207940"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
-      "marketCap": "68조 4,224억원"
+      "marketCap": "68조 4,709억원"
     },
     {
       "id": "kr-005380",
       "group": "한국 시총 TOP 10",
       "name": "7. 현대차",
       "unit": "원",
-      "value": 315000,
-      "change": 1000,
-      "changePct": 0.32,
+      "value": 314250,
+      "change": 250,
+      "changePct": 0.08,
       "open": 319000,
       "high": 327500,
       "low": 311500,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/005380"
@@ -903,23 +903,23 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/005380"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
-      "marketCap": "64조 919억원"
+      "marketCap": "63조 9,393억원"
     },
     {
       "id": "kr-032830",
       "group": "한국 시총 TOP 10",
       "name": "8. 삼성생명",
       "unit": "원",
-      "value": 276500,
-      "change": -7500,
-      "changePct": -2.64,
+      "value": 277000,
+      "change": -7000,
+      "changePct": -2.46,
       "open": 284000,
       "high": 284500,
       "low": 274500,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/032830"
@@ -928,23 +928,23 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/032830"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
-      "marketCap": "55조 3,000억원"
+      "marketCap": "55조 4,000억원"
     },
     {
       "id": "kr-028260",
       "group": "한국 시총 TOP 10",
       "name": "9. 삼성물산",
       "unit": "원",
-      "value": 315000,
-      "change": -1000,
-      "changePct": -0.32,
+      "value": 315500,
+      "change": -500,
+      "changePct": -0.16,
       "open": 320000,
       "high": 320000,
       "low": 310500,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/028260"
@@ -953,23 +953,23 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/028260"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
-      "marketCap": "51조 828억원"
+      "marketCap": "51조 1,639억원"
     },
     {
       "id": "kr-105560",
       "group": "한국 시총 TOP 10",
       "name": "10. KB금융",
       "unit": "원",
-      "value": 140900,
-      "change": 700,
-      "changePct": 0.5,
+      "value": 141100,
+      "change": 900,
+      "changePct": 0.64,
       "open": 140200,
       "high": 143800,
       "low": 139600,
       "decimals": 0,
-      "asOf": "2026-12-22 11:44 장중 (한국 시간)",
+      "asOf": "2026-12-22 11:48 장중 (한국 시간)",
       "source": {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/105560"
@@ -978,9 +978,9 @@ window.MARKET_DATA = {
         "name": "네이버 증권",
         "url": "https://m.stock.naver.com/domestic/stock/105560"
       },
-      "collectedAt": "2026-12-22T11:44:40+09:00",
+      "collectedAt": "2026-12-22T11:48:43+09:00",
       "note": "",
-      "marketCap": "49조 9,755억원"
+      "marketCap": "50조 464억원"
     }
   ],
   "news": [
@@ -989,105 +989,105 @@ window.MARKET_DATA = {
       "press": "중기이코노미",
       "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFB3VmxiZEFtX0hzQ3NZR0djdTR2NzlJc05RYUlxX0N4c0x5SzNIZWFfUFhxVWJzSU8tMHlBVXgtSUdoUENvSkgweGdYX3pSdUZZQV9PVGVrQ1poTDdjb0pJLUY4cTNLWmYwVnc?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "[뉴욕 증시] 기술주 나흘 연속 상승에 ‘산타랠리’ 기대 ↑…3대 지수 일제히 상승",
       "press": "한양경제",
       "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1GeDYySmw1cTBRSGZMZjdUWU5xNzU4TG5IUzdSdVFvRXlSMkN6TFZteWpBdHNqdzhZbElkUnZVVFNQSmN6X0RZRVVjU0hiVlBzaXVEQU1pRllEU2VhRDBDUmFKZHM5bTJ6RFFDSHd4Q0VHZw?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "[개장시황] 코스피, 반도체 수출 규제 강화·美 국채금리 상승 부담에 약세 출발",
       "press": "뉴스핌",
       "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1jSG5nb1FfdmR3YUJuV3JjTHdXQnVyU25ibzBmY09uRnpYS29DZ3h4S0YxQUNKVlhsREthMnExUi0ySEtTZ2dMdnBBc2Jja1dKVTBsMjZSOFlTYl9n?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "[오늘의 원화] 달러-원 1,333.5원 출발…전 거래일 마감보다 1.1원 높게",
       "press": "토큰포스트",
       "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBJbmx2ZDJEUnVuQnVVMkFEYWNvY2ZJVlZGdElrRGpEanFlWnZ0ZHgtLU9PSVNVR2k2eHl1ZExpcjRGZXhTWHpMWG1OMFQ4dk9qMkZNd2xaYkXSAV5BVV95cUxOUWs4WTYwc21jR0xsTUtvdFBCLUtGeTdfdi15OFB2c2o4QnhCdDdIZG5FYk1ZaUFOcDhPSlV6Z0ZNenZKM1IzT2ZIR0RFUDlUcGZFd2tRTXM4LVdCZW93?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "빅테크가 끌어올린 뉴욕증시 나흘째 상승…미국채 10년물 금리는 다시 5%대",
       "press": "콕스뉴스",
       "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE4xZElPQlNmUW5SY1Z1cFEwWkJRS1VsTDhlU2wwRE5ZX0RUZ3E2T01qdnR6R1V4Ulh0UFI3TDNCRWZuQmxNMGxkTVczMFBxN3dMeklEWE5VVXlaaWN3cFJCWDFtdnNHZThNekE?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "뉴욕증시, 빅테크 강세에 4거래일 상승 마감…반도체는 '주춤'",
       "press": "SBS Biz",
       "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5jd2N3MW8xaXdueDI4Qm9xcEhxS2dnRC1neF9IaVZ4Nzlfc1lrMWNCYUs4TXdhOTNpZF9QdE9ISGpJa1RjaTlCQ0hJMmhlOTlBVzAw0gFYQVVfeXFMTmkwcS03M01pUU95Ni1saTA4a0kzU2J0d1oxU1NPeWF6aVlkZHM4Ty1WWm91c1A4aDgxemdiMURzYzBOYkhQQjAxVkY3VExlS0F3dWtmQTdnWA?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "뉴욕증시, 대형 기술주 강세에 상승⋯WTI, 공급불안에 0.85%↑ [글로벌마켓 모닝 브리핑]",
       "press": "이투데이",
       "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFAxNXR2cU9ZWk0yTEFMTWFHMjhmXzhmMEZDR2dGbkVGMGFzandxWHMzREYyb3c3Z0lwYy1KUFF0RXJOS0RlQmRMUWpQcGVYSkxGbzkwbg?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "[오늘의 글로벌마켓] 뉴욕증시, 빅테크 강세 속 3대지수 일제히 올라",
       "press": "오피니언뉴스",
       "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE14LWJXTVp5cGVuRFlLbVZWTXRZbWRRSGRSeUl0T2tQWWJIVHJrTkVqOWlaNnBualdtZllJYXdXemFoV05UNmJ3LVF0UnpETDVxUmI4bldPcXRxZDlGZlhMaERSd3ZJWmsxQllCTlpPMnY?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "뉴욕증시, 장비주 규제 충격에도 빅테크·자동차 강세로 상승 마감",
       "press": "글로벌E",
       "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9UUDRyNHlDSDBmOEJucUlYQ2w2Mk9kSmpfbUZIQ0F0YmJLRlI2a1hNbVI0aDJvTkZENkpxNUZJZmRpSjlzTkZ4Z2stVDBTWUYyMVNCWndPNWlPNmVlUDNhS1d4b05PRndrZ2d30gFvQVVfeXFMTlJYN19obDFlaFlkQmlCOTVwMFBYbzRHb1R1WEU3dEFEcXFDaU94YTJONlhJXzBtUmtKVnhBMVVvTWxjd2hRNGFxWTR4YVQzUGxabF83S2ZMN09lV0o2QW5Ydy04bUZPbTJPM3IxX1Nn?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "[뉴욕증시 마감] 기술주 반등에 나흘째 상승…나스닥 0.52%↑",
       "press": "아주경제",
       "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE91blhzdXBQOVdaV3R4Ym4xbks2by1mRk52VUc1ODFBdVRGdldpendjNmtycGM5QkVpdW1GYzFoZnpPd2tmOHBHa1M1VHFMXzZqQTk5QWcxTl92QdIBWEFVX3lxTE1Mb3RYZ2NZdDdDY3ZWbi1LclV4YnVFQXBqeWViUnFta1c4NFRMUDhSTi05bWdrT1B5MDU3WXNvUVlZYXRTeVBHSTh5MFlKb2l6V2JfMUxHem8?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "뉴욕 증시, 기술주 상승세 덕에 4거래일 연속 상승 마감...'산타 랠리' 기대감↑",
       "press": "YTN",
       "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1uQnA1T0Z4NWQzX1EycTcyZjlMbUx4ckdKb2tTY3Jfa2M3MjA3N0huRWV6TzFoYkQ3ajM1am5BdHNoSlZhaWRLMDdCU1RpZjRCMnc2Ri1MNWlpMGNGSUE?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "코스피 2.72% 반등 마감…현대차 15%·기관 1.3조가 이끌었다",
       "press": "네이버 프리미엄콘텐츠",
       "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOTGdhdHVmbFNRU0h3UU1PbWNmZ2dBOWUyMWQ5cG15dG9vd2F2bzJxNFZ1NWkwdDJPdklwSWxtaDVCNjhVZlpCZktZQW9YaDAxaDlLU1ZFMXFaa09aY2ZDMlViQkw3WjJ3a2tOOXBITFNLdHJHNEtYcHJFb184SERSQlVsZzRXWVhORHBNbFBGTQ?oc=5",
       "publishedAt": "2026-12-21",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "Wall St closes higher for fourth straight day as Alphabet, Meta climb",
       "press": "Reuters",
       "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNWXk2dnJNUWtkYWdybzhjRHZERDdvY2tFYWphQTVaUU5henFWSGJWakF5ZklnZUtWS0k3dWxnNTk3aWNILUlKOFlqcmd6eHp6WUljWVJLaDlnZHV6VTJzSWUtSUd5ckJSYTNYYmJzQ21ZVGhQSnMxaDlIVzVWajc2Ukp6T0MxajVWaEc0MGpLMTU4T0RQdnVZUExDS0J2ZFFWcGU2bVRuX01TWjhINmc?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "THE CLOSING BELL: US stocks roll to another gain and Wall Street’s longest winning streak since October",
       "press": "WPTF",
       "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5GdjVDajB5Q1Q5cHlyM2hlYy1DSWlwQ2VxMFlqbVFNY3JmXzRPWmFyb2J1NmRvUHNVTENub3VWaktRZ2dxZ0x6dUR3LTlSQkE?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     },
     {
       "title": "Lululemon Stock Just Had Its Lowest Weekly Close Since 2018. Time to Buy the Dip?",
       "press": "24/7 Wall St.",
       "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxORjJhcVpzSzgwV1ozY25xTWZRWkwwWlJwTkNEMDlFSHVkQno1STVIM1RvX3ZmbjJXR2l3RUlhNDg2NVd6Qlc4N0NUbGNfQVA5bWd1LUNRakpTRXlva0pFNEhtV0FQLUFCWEpkeFYyaXgzNkNPOE5VYUNVc1dwMjIwbHdpSWJpNDAwOEZWVEp0aWh3Z1VMRXdiMU1MN2ltbEtVX29QQkNhcXJGb0RlNzBoT2V1WVFrWU9aWDA2aG81Ung?oc=5",
       "publishedAt": "2026-12-22",
-      "collectedAt": "2026-12-22T11:44:40+09:00"
+      "collectedAt": "2026-12-22T11:48:43+09:00"
     }
   ]
 };
