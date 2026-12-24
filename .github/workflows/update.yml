@@ -34,6 +34,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 대기(pending) 뒤에 시작된 실행은 트리거 시점의 오래된 SHA가 아니라
+          # 실제로 시작한 시점의 main 최신 상태를 받는다(오래된 SHA로 커밋해 push가 거절되는 것 방지).
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
@@ -49,15 +53,52 @@ jobs:
         run: |
           git config user.name "market-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/numbers.js
-          [ -f web/stocks.js ] && git add web/stocks.js
-          [ -f web/us-symbols.js ] && git add web/us-symbols.js
+          COMMIT_MSG="시황 데이터 자동 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+
+          stage_data() {
+            git add web/numbers.js
+            if [ -f web/stocks.js ]; then git add web/stocks.js; fi
+            if [ -f web/us-symbols.js ]; then git add web/us-symbols.js; fi
+          }
+
+          stage_data
           if git diff --cached --quiet; then
             echo "변경 없음"
-          else
-            git commit -m "시황 데이터 자동 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
-            git push || (git pull --rebase origin main && git push)
+            exit 0
           fi
+
+          git commit -m "$COMMIT_MSG"
+          if git push; then
+            exit 0
+          fi
+
+          # 다른 실행이 먼저 커밋을 올려 push가 거절된 경우: 매번 통째로 새로 만드는 데이터 파일을
+          # 보관해 두고, 원격 최신 main 위에 이번 실행의 결과를 덮어 다시 커밋한다.
+          echo "::warning::push 거절됨 — 원격 최신 main 기준으로 다시 커밋"
+          mkdir -p /tmp/market-data
+          cp web/numbers.js /tmp/market-data/numbers.js
+          if [ -f web/stocks.js ]; then cp web/stocks.js /tmp/market-data/stocks.js; fi
+          if [ -f web/us-symbols.js ]; then cp web/us-symbols.js /tmp/market-data/us-symbols.js; fi
+
+          if git fetch origin main && git reset --hard FETCH_HEAD; then
+            cp /tmp/market-data/numbers.js web/numbers.js
+            if [ -f /tmp/market-data/stocks.js ]; then cp /tmp/market-data/stocks.js web/stocks.js; fi
+            if [ -f /tmp/market-data/us-symbols.js ]; then cp /tmp/market-data/us-symbols.js web/us-symbols.js; fi
+            stage_data
+            if git diff --cached --quiet; then
+              echo "원격 main에 이미 같은 데이터가 반영되어 있음"
+              exit 0
+            fi
+            git commit -m "$COMMIT_MSG"
+            if git push; then
+              echo "원격 최신 main 위에 다시 커밋 완료"
+              exit 0
+            fi
+          fi
+
+          # 커밋/push가 끝내 안 되더라도(일시적인 원격 경합 등) 워크플로는 실패시키지 않는다.
+          # 이번 실행이 만든 데이터 파일은 작업 트리에 그대로 있으므로 배포는 계속 진행된다.
+          echo "::warning::데이터 커밋 push 실패(기록만, 알림 아님) — 다음 실행에서 다시 커밋됩니다"
 
       - uses: actions/configure-pages@v5
 
@@ -97,4 +138,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sleep 200
-          gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main
+          if ! gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main; then
+            echo "::warning::다음 실행 예약 실패(기록만, 알림 아님) — 5분 cron이 다시 이어 갑니다"
+          fi
